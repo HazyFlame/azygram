@@ -175,7 +175,13 @@ jobs:
       - name: Package
         working-directory: native
         shell: bash
-        run: cargo packager --release --target x86_64-unknown-linux-gnu --formats deb,appimage
+        run: |
+          chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64" 2>/dev/null || true
+          if ! cargo packager --release --target x86_64-unknown-linux-gnu --formats deb,appimage; then
+            chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
+            rm -rf ../target/packager/.cargo-packager/appimage/oxigram-native.AppDir
+            cargo packager --release --target x86_64-unknown-linux-gnu --formats appimage
+          fi
 
       - name: Collect installers
         shell: bash
