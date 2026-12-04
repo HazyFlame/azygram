@@ -14,7 +14,7 @@ use rusqlite::Connection;
 /// serializes writers anyway, and one connection keeps one page cache.
 pub type Db = Arc<Mutex<Connection>>;
 
-const SCHEMA_VERSION: i64 = 15;
+const SCHEMA_VERSION: i64 = 16;
 
 pub fn open(path: impl AsRef<Path>) -> rusqlite::Result<Db> {
     let path = path.as_ref();
@@ -187,7 +187,7 @@ fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY (peer_id));",
         )?;
     }
-    if version < 14 {
+    if version < SCHEMA_VERSION {
         tx.execute_batch(chats::SCHEMA)?;
     }
     // PRAGMA arguments cannot be bound; the value is a constant, not user input.
@@ -259,5 +259,32 @@ mod tests {
         drop(db);
         drop(holder);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrating_from_v14_or_v15_recreates_messages_with_comments_column() {
+        for old_version in [14, 15] {
+            let mut conn = Connection::open_in_memory().unwrap();
+            crypt::use_key(&conn, None).unwrap();
+            conn.execute_batch(&format!(
+                "CREATE TABLE dialogs (position INTEGER PRIMARY KEY);
+                 CREATE TABLE messages (
+                     peer_id INTEGER NOT NULL,
+                     id INTEGER NOT NULL,
+                     PRIMARY KEY (peer_id, id)
+                 ) WITHOUT ROWID;
+                 PRAGMA user_version = {old_version};"
+            ))
+            .unwrap();
+
+            migrate(&mut conn).unwrap();
+
+            let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+            assert_eq!(version, SCHEMA_VERSION);
+            let count: i64 = conn
+                .query_row("SELECT count(comments) FROM messages", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(count, 0);
+        }
     }
 }
