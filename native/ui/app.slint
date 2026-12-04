@@ -4345,8 +4345,8 @@ export component AppWindow inherits Window {
                                 width: 26px;
                                 height: 26px;
                                 border-radius: 13px;
-                                background: Player.has-prev && prev-touch.has-hover ? Theme.hover : transparent;
-                                prev-touch := TouchArea {
+                                background: Player.has-prev && audio-prev-touch.has-hover ? Theme.hover : transparent;
+                                audio-prev-touch := TouchArea {
                                     enabled: Player.has-prev;
                                     mouse-cursor: Player.has-prev ? pointer : default;
                                     clicked => {
@@ -4366,8 +4366,8 @@ export component AppWindow inherits Window {
                                 width: 28px;
                                 height: 28px;
                                 border-radius: 14px;
-                                background: play-touch.has-hover ? Theme.hover : transparent;
-                                play-touch := TouchArea {
+                                background: audio-play-touch.has-hover ? Theme.hover : transparent;
+                                audio-play-touch := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => {
                                         Player.toggle(Player.active-id);
@@ -4386,8 +4386,8 @@ export component AppWindow inherits Window {
                                 width: 26px;
                                 height: 26px;
                                 border-radius: 13px;
-                                background: Player.has-next && next-touch.has-hover ? Theme.hover : transparent;
-                                next-touch := TouchArea {
+                                background: Player.has-next && audio-next-touch.has-hover ? Theme.hover : transparent;
+                                audio-next-touch := TouchArea {
                                     enabled: Player.has-next;
                                     mouse-cursor: Player.has-next ? pointer : default;
                                     clicked => {
@@ -4422,8 +4422,8 @@ export component AppWindow inherits Window {
                                 width: 28px;
                                 height: 26px;
                                 border-radius: 13px;
-                                background: rep-touch.has-hover ? Theme.hover : transparent;
-                                rep-touch := TouchArea {
+                                background: audio-rep-touch.has-hover ? Theme.hover : transparent;
+                                audio-rep-touch := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => {
                                         Player.cycle-repeat();
@@ -4511,8 +4511,8 @@ export component AppWindow inherits Window {
                                 width: 26px;
                                 height: 26px;
                                 border-radius: 13px;
-                                background: stop-touch.has-hover ? Theme.hover : transparent;
-                                stop-touch := TouchArea {
+                                background: audio-stop-touch.has-hover ? Theme.hover : transparent;
+                                audio-stop-touch := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => {
                                         Player.stop();
