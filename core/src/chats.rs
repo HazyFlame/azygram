@@ -149,6 +149,9 @@ pub async fn shared_media(
     use tl::enums::MessagesFilter as F;
     let filter = match kind {
         "media" => F::InputMessagesFilterPhotoVideo,
+        "photo" => F::InputMessagesFilterPhotos,
+        "video" => F::InputMessagesFilterVideo,
+        "gif" => F::InputMessagesFilterGif,
         "file" => F::InputMessagesFilterDocument,
         "link" => F::InputMessagesFilterUrl,
         "voice" => F::InputMessagesFilterRoundVoice,
@@ -349,7 +352,12 @@ pub async fn message_file(
     progress: impl Fn(u64),
 ) -> Result<String, UiError> {
     let dir = tg.cache_dir.join("files");
-    for ext in ["mp4", "webm", "ogg", "mp3", "m4a", "jpg", "png", "webp"] {
+    // Inline playback and the viewer can request the same original.
+    static FILE_LOCKS: [tokio::sync::Mutex<()>; 64] =
+        [const { tokio::sync::Mutex::const_new(()) }; 64];
+    let key = (peer_id.rotate_left(17) ^ i64::from(message_id)) as usize;
+    let _lock = FILE_LOCKS[key % FILE_LOCKS.len()].lock().await;
+    for ext in ["mp4", "webm", "ogg", "mp3", "m4a", "jpg", "png", "webp", "gif"] {
         let path = dir.join(format!("{peer_id}_{message_id}.{ext}"));
         if path.is_file() {
             return Ok(path_string(path));
@@ -373,12 +381,10 @@ pub async fn message_file(
     let path = dir.join(format!("{peer_id}_{message_id}.{ext}"));
     // Download under another name so an interrupted file is never played.
     let partial = path.with_extension("part");
-    let result = download_to(&handles, &media, &partial, progress).await;
-    if result.is_err() {
-        let _ = std::fs::remove_file(&partial);
-    }
-    result?;
+    let mut guard = RemoveOnDrop(Some(partial.clone()));
+    download_to(&handles, &media, &partial, progress).await?;
     std::fs::rename(&partial, &path)?;
+    guard.0 = None;
     trim_cache(&dir, FILE_CACHE_LIMIT, &path);
     Ok(path_string(path))
 }
@@ -412,10 +418,11 @@ fn trim_cache(dir: &std::path::Path, limit: u64, keep: &std::path::Path) {
         .filter_map(Result::ok)
         .filter_map(|entry| {
             let meta = entry.metadata().ok()?;
-            if !meta.is_file() {
+            let path = entry.path();
+            if !meta.is_file() || path.extension().is_some_and(|ext| ext == "part") {
                 return None;
             }
-            Some((meta.modified().ok()?, meta.len(), entry.path()))
+            Some((meta.modified().ok()?, meta.len(), path))
         })
         .collect();
     let mut total: u64 = files.iter().map(|(_, len, _)| len).sum();

@@ -284,7 +284,10 @@ impl Player for GstPlayer {
 
 impl Drop for GstPlayer {
     fn drop(&mut self) {
-        let _ = self.pipeline.set_state(gst::State::Null);
+        // Stopping a decoder can wait for its streaming threads.
+        self.pipeline.call_async(|pipeline| {
+            let _ = pipeline.set_state(gst::State::Null);
+        });
     }
 }
 
