@@ -810,8 +810,7 @@ fn step(forward: bool) {
         let tracks = tracks_for(t.peer, &t.kind);
         let id = queue_step(&tracks, t.id, forward, current_repeat() == Repeat::All)?;
         (id != t.id).then_some((t.peer, id))
-    })
-    .flatten();
+    });
     if let Some((peer, id)) = target
         && let Some(row) = row_of_peer(peer, id)
     {
