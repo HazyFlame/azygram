@@ -4,7 +4,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use oxigram_core::updates::Notifier;
+use gramazy_core::updates::Notifier;
 
 /// The window is on screen and not minimized (kept by the tray's timer).
 static SHOWN: AtomicBool = AtomicBool::new(false);
@@ -55,7 +55,7 @@ impl Notifier for SystemNotifier {
             return;
         };
         runtime.spawn(async move {
-            let fetch = oxigram_core::chats::avatar(crate::tg(), peer, &photo);
+            let fetch = gramazy_core::chats::avatar(crate::tg(), peer, &photo);
             let path = match tokio::time::timeout(AVATAR_WAIT, fetch).await {
                 Ok(Ok(path)) => Some(std::path::PathBuf::from(path)),
                 _ => None,
@@ -83,7 +83,7 @@ fn present(title: &str, body: &str, avatar: Option<&std::path::Path>) {
     #[cfg(not(windows))]
     {
         let mut n = notify_rust::Notification::new();
-        n.appname("Oxigram").summary(title).body(body);
+        n.appname("Gramazy").summary(title).body(body);
         // Linux shows a file path as the notification's icon.
         #[cfg(all(unix, not(target_os = "macos")))]
         if let Some(path) = avatar {
@@ -96,7 +96,7 @@ fn present(title: &str, body: &str, avatar: Option<&std::path::Path>) {
 }
 
 /// Registers the notifier with the core; once at start-up.
-pub fn install(ui: &oxigram_core::updates::UiSink, mute_all: bool) {
+pub fn install(ui: &gramazy_core::updates::UiSink, mute_all: bool) {
     #[cfg(windows)]
     win_identity::register();
     MUTE_ALL.store(mute_all, Ordering::Relaxed);
@@ -105,7 +105,7 @@ pub fn install(ui: &oxigram_core::updates::UiSink, mute_all: bool) {
 
 /// Same as APP_ID in main.rs and the installer's shortcut.
 #[cfg(windows)]
-const APP_USER_MODEL_ID: &str = "app.oxigram.desktop";
+const APP_USER_MODEL_ID: &str = "app.gramazy.desktop";
 
 /// Windows shows a toast under the name and icon registered for its
 /// AppUserModelID (HKCU, Software/Classes/AppUserModelId/<id>: DisplayName
@@ -128,9 +128,9 @@ mod win_identity {
         text.encode_utf16().chain(Some(0)).flat_map(|u| u.to_le_bytes()).collect()
     }
 
-    /// LOCALAPPDATA/Oxigram/toast-icon.png, rewritten when it differs.
+    /// LOCALAPPDATA/Gramazy/toast-icon.png, rewritten when it differs.
     fn icon_file() -> Option<std::path::PathBuf> {
-        let dir = dirs::data_local_dir()?.join("Oxigram");
+        let dir = dirs::data_local_dir()?.join("Gramazy");
         let path = dir.join("toast-icon.png");
         if std::fs::read(&path).ok().as_deref() != Some(ICON) {
             std::fs::create_dir_all(&dir).ok()?;
@@ -159,7 +159,7 @@ mod win_identity {
             {
                 return;
             }
-            let _ = RegSetValueExW(key, w!("DisplayName"), None, REG_SZ, Some(&wide("Oxigram")));
+            let _ = RegSetValueExW(key, w!("DisplayName"), None, REG_SZ, Some(&wide("Gramazy")));
             if let Some(icon) = icon_file() {
                 let _ = RegSetValueExW(key, w!("IconUri"), None, REG_SZ, Some(&wide(&icon.to_string_lossy())));
             }

@@ -3,7 +3,7 @@
 use slint::{ModelRc, VecModel};
 
 use crate::{AppWindow, MenuEntry, menus, messages, with_app};
-use oxigram_core::tr;
+use gramazy_core::tr;
 
 // 24x24 stroke icons, the same paths as the web client's context menu.
 pub(crate) const OPEN: &str = "M5 12h14M13 6l6 6-6 6";

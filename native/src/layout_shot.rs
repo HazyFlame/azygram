@@ -1,6 +1,6 @@
 //! Renders the main window offscreen to PNG files, to check the layout at a
 //! given window size without a screen. Run by hand:
-//! `OXIGRAM_SHOT_DIR=some/folder cargo test -p oxigram-native layout_shot -- --ignored`
+//! `GRAMAZY_SHOT_DIR=some/folder cargo test -p gramazy-native layout_shot -- --ignored`
 
 use std::rc::Rc;
 
@@ -38,7 +38,7 @@ fn save(window: &MinimalSoftwareWindow, width: u32, height: u32, path: &std::pat
 #[test]
 #[ignore]
 fn layout_shot() {
-    let Ok(dir) = std::env::var("OXIGRAM_SHOT_DIR") else { return };
+    let Ok(dir) = std::env::var("GRAMAZY_SHOT_DIR") else { return };
     let dir = std::path::PathBuf::from(dir);
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
@@ -93,15 +93,15 @@ fn layout_shot() {
             rich: if i == 1 {
                 let text = "Ссылки: example.com/page и скрытая ссылка, @durov, #новости 😀\n\n  Вторая строка (1. не список) *не жирный*";
                 let entities = [
-                    oxigram_core::store::chats::Entity { kind: "url".into(), offset: 8, length: 16, target: None },
-                    oxigram_core::store::chats::Entity {
+                    gramazy_core::store::chats::Entity { kind: "url".into(), offset: 8, length: 16, target: None },
+                    gramazy_core::store::chats::Entity {
                         kind: "textUrl".into(),
                         offset: 27,
                         length: 14,
                         target: Some("https://x.org".into()),
                     },
-                    oxigram_core::store::chats::Entity { kind: "mention".into(), offset: 43, length: 6, target: None },
-                    oxigram_core::store::chats::Entity { kind: "hashtag".into(), offset: 51, length: 8, target: None },
+                    gramazy_core::store::chats::Entity { kind: "mention".into(), offset: 43, length: 6, target: None },
+                    gramazy_core::store::chats::Entity { kind: "hashtag".into(), offset: 51, length: 8, target: None },
                 ];
                 slint::StyledText::from_markdown(&crate::links::markdown(text, &entities).unwrap()).unwrap()
             } else {
@@ -147,18 +147,9 @@ fn layout_shot() {
         ui.set_proxy_kind(kind.into());
         save(&window, 1100, 800, &dir.join(format!("shot-proxy-{kind}.png")));
     }
-    // A newer version: the badge, then "О программе" while downloading.
-    ui.set_proxy_open(false);
-    ui.set_update_version("0.3.1".into());
-    save(&window, 1100, 800, &dir.join("shot-update-badge.png"));
-    ui.set_version("0.3.0".into());
-    ui.set_update_busy(true);
-    ui.set_update_progress(0.4);
-    ui.set_update_status("Скачивание… 2,8 МБ из 7,1 МБ".into());
-    ui.set_settings_page("about".into());
-    ui.set_settings_open(true);
-    save(&window, 1100, 800, &dir.join("shot-update-about.png"));
     // "Код-пароль", off and on.
+    ui.set_proxy_open(false);
+    ui.set_settings_open(true);
     ui.set_settings_page("passcode".into());
     ui.set_auto_lock_text("через 1 ч".into());
     for on in [false, true] {
@@ -176,7 +167,7 @@ fn layout_shot() {
     ui.set_code_hint("The code was sent to the Telegram app on your other device (+380 67 123 45 67): look in the chat with Telegram.".into());
     ui.set_resend_text("Send the code by SMS (0:42)".into());
     save(&window, 1100, 800, &dir.join("shot-code.png"));
-    let (path, size) = oxigram_core::login::qr_path("tg://login?token=AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA").unwrap();
+    let (path, size) = gramazy_core::login::qr_path("tg://login?token=AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA").unwrap();
     ui.set_qr_path(path.into());
     ui.set_qr_size(size);
     ui.set_stage("qr".into());
@@ -205,7 +196,7 @@ fn layout_shot() {
             .take(12)
             .map(|c| crate::CountryItem {
                 flag: crate::countries::flag(c.iso).into(),
-                name: oxigram_core::i18n::tr(c.name).into(),
+                name: gramazy_core::i18n::tr(c.name).into(),
                 dial: format!("+{}", c.dial).into(),
             })
             .collect();

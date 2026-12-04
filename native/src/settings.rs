@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use oxigram_core::tr;
+use gramazy_core::tr;
 use serde::{Deserialize, Serialize};
 use slint::{ModelRc, VecModel};
 
@@ -56,12 +56,6 @@ pub struct Settings {
     /// "small", "normal" or "large" message text.
     #[serde(rename = "textSize")]
     pub text_size: String,
-    /// "Проверять обновления автоматически": one request a day to GitHub.
-    #[serde(rename = "autoUpdate")]
-    pub auto_update: bool,
-    /// When the last check ran (Unix seconds).
-    #[serde(rename = "updateChecked")]
-    pub update_checked: i64,
     /// Minutes of idle time before the passcode locks the app (0 = never).
     #[serde(rename = "autoLock")]
     pub auto_lock: u32,
@@ -88,8 +82,6 @@ impl Default for Settings {
             autostart: false,
             light_theme: false,
             text_size: "normal".to_owned(),
-            auto_update: true,
-            update_checked: 0,
             auto_lock: 60,
             language: String::new(),
             player_volume: 1.0,
@@ -135,7 +127,6 @@ impl Settings {
             "muteAll" => &mut self.mute_all,
             "autostart" => &mut self.autostart,
             "lightTheme" => &mut self.light_theme,
-            "autoUpdate" => &mut self.auto_update,
             _ => return None,
         })
     }
@@ -151,9 +142,8 @@ impl Settings {
             ("prefetchChats", tr!("Preload top chats"), tr!("The top ten chats open at once, without waiting for the network.")),
             ("gpuRender", tr!("GPU rendering"), tr!("Smoother scrolling and colour emoji, but the OpenGL driver adds about 75 MB of RAM. Applies after a restart.")),
             ("muteAll", tr!("Turn off all notifications"), tr!("System notifications about new messages are not shown.")),
-            ("autostart", tr!("Start with the system"), tr!("Oxigram starts when you sign in to the system and waits in the tray; the window does not open.")),
+            ("autostart", tr!("Start with the system"), tr!("Gramazy starts when you sign in to the system and waits in the tray; the window does not open.")),
             ("lightTheme", tr!("Light theme"), tr!("A light look instead of the dark one.")),
-            ("autoUpdate", tr!("Check for updates automatically"), tr!("Once a day, one request to GitHub, through the proxy if one is set.")),
         ];
         rows.into_iter()
             .map(|(key, title, note)| SaverOption {
@@ -173,7 +163,7 @@ impl Settings {
 fn group(key: &str) -> &'static str {
     match key {
         "muteAll" => "notifications",
-        "gpuRender" | "autostart" | "lightTheme" | "autoUpdate" => "general",
+        "gpuRender" | "autostart" | "lightTheme" => "general",
         _ => "data",
     }
 }
@@ -182,7 +172,7 @@ fn group(key: &str) -> &'static str {
 pub fn language_label(setting: &str) -> String {
     match crate::i18n::LANGUAGES.iter().find(|(code, _)| *code == setting) {
         Some((_, name)) => (*name).to_owned(),
-        None => oxigram_core::tr!("As in the system"),
+        None => gramazy_core::tr!("As in the system"),
     }
 }
 
@@ -337,7 +327,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("oxigram-settings-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gramazy-settings-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

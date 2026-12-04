@@ -81,7 +81,7 @@ jobs:
           # Links (and builds the C parts: SQLite, ring) for the oldest macOS
           # the installer accepts; ignored elsewhere.
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos-min }}
-        run: cargo build --release --locked -p oxigram-native --target ${{ matrix.target }} ${{ matrix.features }}
+        run: cargo build --release --locked -p gramazy-native --target ${{ matrix.target }} ${{ matrix.features }}
 
       # The packager's macOS minimum is one setting for both Mac builds.
       - name: macOS minimum for the installer
@@ -101,7 +101,7 @@ jobs:
           shopt -s extglob nullglob
           mkdir -p out
           cd target/packager
-          for f in ${{ matrix.glob }}; do cp "$f" "../../out/oxigram-${{ matrix.name }}-$f"; done
+          for f in ${{ matrix.glob }}; do cp "$f" "../../out/gramazy-${{ matrix.name }}-$f"; done
           ls -l ../../out
 
       # No installer at all: the plain executable plus the `portable` marker,
@@ -111,16 +111,16 @@ jobs:
         shell: bash
         run: |
           mkdir -p portable
-          cp "target/${{ matrix.target }}/release/oxigram-native.exe" portable/Oxigram.exe
-          printf 'Oxigram keeps its data in this folder.\n' > portable/portable
+          cp "target/${{ matrix.target }}/release/gramazy-native.exe" portable/Gramazy.exe
+          printf 'Gramazy keeps its data in this folder.\n' > portable/portable
           cd portable
-          7z a "../out/oxigram-${{ matrix.name }}-portable.zip" . > /dev/null
+          7z a "../out/gramazy-${{ matrix.name }}-portable.zip" . > /dev/null
           cd ..
           ls -l out
 
       - uses: actions/upload-artifact@v6
         with:
-          name: oxigram-${{ matrix.name }}
+          name: gramazy-${{ matrix.name }}
           path: out/*
           if-no-files-found: error
 
@@ -169,7 +169,7 @@ jobs:
         run: cargo install cargo-packager --locked
 
       - name: Build
-        run: cargo build --release --locked -p oxigram-native --target x86_64-unknown-linux-gnu --features gstreamer
+        run: cargo build --release --locked -p gramazy-native --target x86_64-unknown-linux-gnu --features gstreamer
 
       # Packages the binary built above; cargo packager takes no --features.
       - name: Package
@@ -179,7 +179,7 @@ jobs:
           chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64" 2>/dev/null || true
           if ! cargo packager --release --target x86_64-unknown-linux-gnu --formats deb,appimage; then
             chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
-            rm -rf ../target/packager/.cargo-packager/appimage/oxigram-native.AppDir
+            rm -rf ../target/packager/.cargo-packager/appimage/gramazy-native.AppDir
             cargo packager --release --target x86_64-unknown-linux-gnu --formats appimage
           fi
 
@@ -189,7 +189,7 @@ jobs:
           shopt -s extglob nullglob
           mkdir -p out
           cd target/packager
-          for f in *.{deb,AppImage}; do cp "$f" "../../out/oxigram-linux-x64-$f"; done
+          for f in *.{deb,AppImage}; do cp "$f" "../../out/gramazy-linux-x64-$f"; done
           ls -l ../../out
 
       # The plain binary, no package manager: same shared libraries as the
@@ -198,14 +198,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p portable
-          cp target/x86_64-unknown-linux-gnu/release/oxigram-native portable/Oxigram
-          printf 'Oxigram keeps its data in this folder.\n' > portable/portable
-          tar -czf out/oxigram-linux-x64-portable.tar.gz -C portable .
+          cp target/x86_64-unknown-linux-gnu/release/gramazy-native portable/Gramazy
+          printf 'Gramazy keeps its data in this folder.\n' > portable/portable
+          tar -czf out/gramazy-linux-x64-portable.tar.gz -C portable .
           ls -l out
 
       - uses: actions/upload-artifact@v6
         with:
-          name: oxigram-linux-x64
+          name: gramazy-linux-x64
           path: out/*
           if-no-files-found: error
 
@@ -240,7 +240,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.value }}
-          name: Oxigram v${{ steps.version.outputs.value }}
+          name: Gramazy v${{ steps.version.outputs.value }}
           draft: true
           prerelease: false
           target_commitish: ${{ github.sha }}
@@ -248,20 +248,20 @@ jobs:
           generate_release_notes: true
           body: |
             Какой файл скачать:
-            - `oxigram-windows-x64-…-setup.exe` — Windows 10/11, 64 бита (обычный ПК)
-            - `oxigram-windows-x86-…-setup.exe` — Windows 10/11, 32 бита
-            - `oxigram-windows-arm64-…-setup.exe` — Windows 11 на ARM (Snapdragon, Surface Pro X)
-            - `oxigram-linux-x64-….deb` — Ubuntu, Debian, Mint (Ubuntu 20.04 / Debian 11 и новее)
-            - `oxigram-linux-x64-….AppImage` — другие дистрибутивы (`chmod +x`, затем запустить); нужен glibc 2.31+ (ALT p10, Fedora 33 и новее)
-            - `oxigram-macos-apple-silicon-….dmg` — Mac на M1/M2/M3/M4 (macOS 11+)
-            - `oxigram-macos-intel-….dmg` — Mac на Intel (macOS 10.13 High Sierra и новее)
+            - `gramazy-windows-x64-…-setup.exe` — Windows 10/11, 64 бита (обычный ПК)
+            - `gramazy-windows-x86-…-setup.exe` — Windows 10/11, 32 бита
+            - `gramazy-windows-arm64-…-setup.exe` — Windows 11 на ARM (Snapdragon, Surface Pro X)
+            - `gramazy-linux-x64-….deb` — Ubuntu, Debian, Mint (Ubuntu 20.04 / Debian 11 и новее)
+            - `gramazy-linux-x64-….AppImage` — другие дистрибутивы (`chmod +x`, затем запустить); нужен glibc 2.31+ (ALT p10, Fedora 33 и новее)
+            - `gramazy-macos-apple-silicon-….dmg` — Mac на M1/M2/M3/M4 (macOS 11+)
+            - `gramazy-macos-intel-….dmg` — Mac на Intel (macOS 10.13 High Sierra и новее)
 
             Портативные сборки — без установщика, просто распаковать и запустить:
-            - `oxigram-windows-x64-portable.zip` (и x86 / arm64) — тот же exe, рядом лежит файл `portable`, поэтому ключи API, сессия, настройки и кэш хранятся **в этой же папке**: папку можно положить на флешку и носить с собой;
-            - `oxigram-linux-x64-portable.tar.gz` — бинарник, те же системные библиотеки, что у .deb (GTK 3, libayatana-appindicator, ALSA).
+            - `gramazy-windows-x64-portable.zip` (и x86 / arm64) — тот же exe, рядом лежит файл `portable`, поэтому ключи API, сессия, настройки и кэш хранятся **в этой же папке**: папку можно положить на флешку и носить с собой;
+            - `gramazy-linux-x64-portable.tar.gz` — бинарник, те же системные библиотеки, что у .deb (GTK 3, libayatana-appindicator, ALSA).
 
             Сборки без цифровой подписи:
             - Windows: если SmartScreen предупреждает — «Подробнее» → «Выполнить в любом случае».
-            - macOS: при первом запуске правый клик по Oxigram → «Открыть» (или Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»).
+            - macOS: при первом запуске правый клик по Gramazy → «Открыть» (или Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»).
 
             <a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" height="40" alt="Made with Slint"></a>

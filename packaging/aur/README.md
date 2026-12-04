@@ -1,14 +1,14 @@
 # AUR packages
 
-- `oxigram-bin`: the prebuilt binary from the release `.deb`.
-- `oxigram`: built from the release source with cargo.
+- `gramazy-bin`: the prebuilt binary from the release `.deb`.
+- `gramazy`: built from the release source with cargo.
 
 To publish or update (needs an AUR account with an SSH key):
 
 ```sh
-git clone ssh://aur@aur.archlinux.org/oxigram-bin.git
-cp packaging/aur/oxigram-bin/PKGBUILD oxigram-bin/
-cd oxigram-bin
+git clone ssh://aur@aur.archlinux.org/gramazy-bin.git
+cp packaging/aur/gramazy-bin/PKGBUILD gramazy-bin/
+cd gramazy-bin
 makepkg --printsrcinfo > .SRCINFO
 git add PKGBUILD .SRCINFO && git commit -m "Update to <version>" && git push
 ```

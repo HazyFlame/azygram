@@ -65,15 +65,15 @@ jobs:
       - name: Download
         shell: sh
         run: |
-          wget -q "https://github.com/Timon2306/oxigram/releases/download/${{ inputs.tag }}/$(wget -qO- https://api.github.com/repos/Timon2306/oxigram/releases/tags/${{ inputs.tag }} | grep -o '"name": *"[^"]*AppImage"' | cut -d'"' -f4)" -O oxigram.AppImage
-          chmod +x oxigram.AppImage
-          ls -l oxigram.AppImage
+          wget -q "https://github.com/HazyFlame/gramazy/releases/download/${{ inputs.tag }}/$(wget -qO- https://api.github.com/repos/HazyFlame/gramazy/releases/tags/${{ inputs.tag }} | grep -o '"name": *"[^"]*AppImage"' | cut -d'"' -f4)" -O gramazy.AppImage
+          chmod +x gramazy.AppImage
+          ls -l gramazy.AppImage
 
       - name: Libraries
         shell: sh
         run: |
-          ./oxigram.AppImage --appimage-extract >/dev/null
-          bin=$(find squashfs-root -type f -name 'oxigram*' -perm -u+x | grep -v AppRun | head -1)
+          ./gramazy.AppImage --appimage-extract >/dev/null
+          bin=$(find squashfs-root -type f -name 'gramazy*' -perm -u+x | grep -v AppRun | head -1)
           echo "binary: $bin"
           file "$bin"
           echo "--- missing libraries:"
@@ -86,8 +86,8 @@ jobs:
         run: |
           export APPIMAGE_EXTRACT_AND_RUN=1 RUST_BACKTRACE=1
           if command -v xvfb-run >/dev/null; then
-            timeout 20 xvfb-run -a ./oxigram.AppImage; code=$?
+            timeout 20 xvfb-run -a ./gramazy.AppImage; code=$?
           else
-            Xvfb :99 & sleep 2; DISPLAY=:99 timeout 20 ./oxigram.AppImage; code=$?
+            Xvfb :99 & sleep 2; DISPLAY=:99 timeout 20 ./gramazy.AppImage; code=$?
           fi
           echo "exit code: $code (124 = still running after 20 s, i.e. it started)"

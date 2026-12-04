@@ -1,4 +1,4 @@
-//! Everything Oxigram does that does not depend on a window toolkit: the
+//! Everything Gramazy does that does not depend on a window toolkit: the
 //! MTProto connection and login (grammers), the SQLite cache, chats,
 //! messages, media and live updates. The native window (`native/`) is a thin
 //! front end over this crate.
@@ -19,6 +19,5 @@ pub mod service;
 pub mod store;
 pub mod tg;
 pub mod timing;
-pub mod update;
 pub mod updates;
 pub mod vault;

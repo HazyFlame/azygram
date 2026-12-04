@@ -1,6 +1,6 @@
 //! User-supplied Telegram API keys, kept in a local config file.
 //!
-//! Oxigram never ships with an `api_id`: every user obtains their own at
+//! Gramazy never ships with an `api_id`: every user obtains their own at
 //! <https://my.telegram.org> and types it into the first-run screen.
 
 use std::fs;
@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn save_load_clear_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("oxigram-config-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gramazy-config-test-{}", std::process::id()));
         let keys = ApiKeys::parse(42, "0123456789abcdef0123456789abcdef").unwrap();
 
         assert!(load_keys(&dir).is_none());

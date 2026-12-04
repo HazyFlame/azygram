@@ -15,10 +15,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use oxigram_core::actions::{self, AlbumItem, OutgoingFile};
-use oxigram_core::error::UiError;
-use oxigram_core::{tr, trn};
-use oxigram_core::store::chats::MessageRow;
+use gramazy_core::actions::{self, AlbumItem, OutgoingFile};
+use gramazy_core::error::UiError;
+use gramazy_core::{tr, trn};
+use gramazy_core::store::chats::MessageRow;
 use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
@@ -723,7 +723,7 @@ async fn send_group(
 fn describe(err: &UiError) -> String {
     match err.code.as_str() {
         "FILE_EMPTY" => tr!("The file is empty."),
-        "FILE_TOO_BIG" => tr!("The file is too big: Oxigram sends files up to 512 MB."),
+        "FILE_TOO_BIG" => tr!("The file is too big: Gramazy sends files up to 512 MB."),
         "FILE_READ" => tr!("Could not read the file. It may have been deleted or be in use by another program."),
         "UPLOAD_FAILED" => tr!("Could not upload the file. Check your connection and try again."),
         "CAPTION_TOO_LONG" => tr!("The caption is longer than 1024 characters."),

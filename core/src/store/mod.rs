@@ -125,13 +125,13 @@ fn set_aside(path: &Path) {
     log(path, &format!("database was damaged; moved aside: {moved:?}, emptied in place: {emptied:?}"));
 }
 
-/// Appends a line to `oxigram.log` next to the database. Rare events only.
+/// Appends a line to `gramazy.log` next to the database. Rare events only.
 fn log(db_path: &Path, line: &str) {
     use std::io::Write;
     let file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(db_path.with_file_name("oxigram.log"));
+        .open(db_path.with_file_name("gramazy.log"));
     if let Ok(mut file) = file {
         let seconds = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -201,10 +201,10 @@ mod tests {
 
     #[test]
     fn a_damaged_file_is_replaced_and_still_opens() {
-        let dir = std::env::temp_dir().join(format!("oxigram-damaged-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gramazy-damaged-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("oxigram.db");
+        let path = dir.join("gramazy.db");
         {
             let db = open(&path).unwrap();
             let conn = db.lock().unwrap();
@@ -223,7 +223,7 @@ mod tests {
         assert!(is_healthy(&conn));
         let count: i64 = conn.query_row("SELECT count(*) FROM messages", [], |row| row.get(0)).unwrap();
         assert_eq!(count, 0);
-        assert!(dir.join("oxigram.db.damaged").exists());
+        assert!(dir.join("gramazy.db.damaged").exists());
         drop(conn);
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
@@ -233,10 +233,10 @@ mod tests {
     /// must still leave a working database.
     #[test]
     fn a_damaged_file_held_open_is_emptied_in_place() {
-        let dir = std::env::temp_dir().join(format!("oxigram-held-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gramazy-held-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("oxigram.db");
+        let path = dir.join("gramazy.db");
         {
             let db = open(&path).unwrap();
             let conn = db.lock().unwrap();

@@ -4,9 +4,9 @@
 
 use std::cell::RefCell;
 
-use oxigram_core::chats::{self, Folder};
-use oxigram_core::store::chats::DialogRow;
-use oxigram_core::tr;
+use gramazy_core::chats::{self, Folder};
+use gramazy_core::store::chats::DialogRow;
+use gramazy_core::tr;
 use slint::{ModelRc, VecModel};
 
 use crate::{AppWindow, FolderTab, run, tg, ui, with_app};
