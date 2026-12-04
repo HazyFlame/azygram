@@ -12,7 +12,7 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -574,10 +574,11 @@ where
                     return;
                 }
                 let mut taken = 0usize;
+                let vol = current_volume();
                 for slot in out.iter_mut() {
                     match b.queue.pop_front() {
                         Some(v) => {
-                            *slot = T::from_sample(v.clamp(-1.0, 1.0));
+                            *slot = T::from_sample((v * vol).clamp(-1.0, 1.0));
                             taken += 1;
                         }
                         None => *slot = silence,
@@ -593,6 +594,116 @@ where
 
 // ---- The player the UI talks to ---------------------------------------------
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Repeat {
+    Off = 0,
+    All = 1,
+    One = 2,
+}
+
+impl Repeat {
+    fn from_u8(value: u8) -> Self {
+        match value {
+            1 => Self::All,
+            2 => Self::One,
+            _ => Self::Off,
+        }
+    }
+
+    fn from_str(value: &str) -> Self {
+        match value {
+            "all" => Self::All,
+            "one" => Self::One,
+            _ => Self::Off,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::All => "all",
+            Self::One => "one",
+        }
+    }
+
+    fn next(self) -> Self {
+        match self {
+            Self::Off => Self::All,
+            Self::All => Self::One,
+            Self::One => Self::Off,
+        }
+    }
+}
+
+static VOLUME: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
+static REPEAT: AtomicU8 = AtomicU8::new(0);
+
+fn current_volume() -> f32 {
+    let v = f32::from_bits(VOLUME.load(Ordering::Relaxed));
+    if v.is_finite() { v.clamp(0.0, 1.0) } else { 1.0 }
+}
+
+fn current_repeat() -> Repeat {
+    Repeat::from_u8(REPEAT.load(Ordering::Relaxed))
+}
+
+fn track_title(m: &MessageRow) -> String {
+    if m.kind == "voice" {
+        if m.sender_name.is_empty() { tr!("Voice message") } else { m.sender_name.clone() }
+    } else if !m.track.is_empty() {
+        m.track.clone()
+    } else if !m.file_name.is_empty() {
+        m.file_name.clone()
+    } else {
+        tr!("Audio")
+    }
+}
+
+/// Picks the next or previous track ID in `tracks` (chronological order).
+pub fn queue_step(tracks: &[i32], current_id: i32, forward: bool, wrap: bool) -> Option<i32> {
+    let pos = tracks.iter().position(|&id| id == current_id)?;
+    if forward {
+        if let Some(&next) = tracks.get(pos + 1) {
+            Some(next)
+        } else if wrap {
+            tracks.first().copied()
+        } else {
+            None
+        }
+    } else if let Some(prev) = pos.checked_sub(1).and_then(|i| tracks.get(i)) {
+        Some(*prev)
+    } else if wrap {
+        tracks.last().copied()
+    } else {
+        None
+    }
+}
+
+fn tracks_for(peer: i64, kind: &str) -> Vec<i32> {
+    with_app(|app| {
+        if app.chat != Some(peer) {
+            return Vec::new();
+        }
+        app.messages
+            .iter()
+            .filter(|m| is_track(m) && m.kind == kind)
+            .map(|m| m.id)
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+fn row_of_peer(peer: i64, id: i32) -> Option<MessageRow> {
+    with_app(|app| {
+        if app.chat != Some(peer) {
+            return None;
+        }
+        app.messages.iter().find(|m| m.id == id).cloned()
+    })
+    .flatten()
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     Loading,
@@ -603,6 +714,8 @@ enum Phase {
 struct Track {
     peer: i64,
     id: i32,
+    kind: String,
+    title: String,
     /// Seconds; from the message, so the bar is right before decoding starts.
     total: f64,
     phase: Phase,
@@ -622,9 +735,20 @@ thread_local! {
 }
 
 pub fn wire(ui: &crate::AppWindow) {
+    let settings = crate::settings::Settings::load();
+    let volume = if settings.player_volume.is_finite() { settings.player_volume.clamp(0.0, 1.0) } else { 1.0 };
+    VOLUME.store(volume.to_bits(), Ordering::Relaxed);
+    REPEAT.store(Repeat::from_str(&settings.player_repeat) as u8, Ordering::Relaxed);
+
     let player = ui.global::<Player>();
     player.on_toggle(toggle);
     player.on_seek(seek);
+    player.on_prev(|| step(false));
+    player.on_next(|| step(true));
+    player.on_stop(stop);
+    player.on_set_volume(set_volume);
+    player.on_cycle_repeat(cycle_repeat);
+    publish();
 }
 
 fn row_of(id: i32) -> Option<(i64, MessageRow)> {
@@ -643,14 +767,20 @@ fn is_current(peer: i64, id: i32) -> bool {
     with_track(|t| t.as_ref().is_some_and(|t| t.peer == peer && t.id == id))
 }
 
+fn is_current_id(id: i32) -> bool {
+    with_track(|t| t.as_ref().is_some_and(|t| t.id == id))
+}
+
 fn toggle(id: i32) {
-    let Some((peer, row)) = row_of(id) else { return };
-    if !is_track(&row) {
-        return;
-    }
-    if !is_current(peer, id) {
-        begin(peer, &row, 0.0);
-        return;
+    if !is_current_id(id) {
+        let Some((peer, row)) = row_of(id) else { return };
+        if !is_track(&row) {
+            return;
+        }
+        if !is_current(peer, id) {
+            begin(peer, &row, 0.0);
+            return;
+        }
     }
     with_track(|slot| {
         let Some(t) = slot else { return };
@@ -670,6 +800,47 @@ fn toggle(id: i32) {
                 t.phase = Phase::Playing;
             }
         }
+    });
+    publish();
+}
+
+fn step(forward: bool) {
+    let target = with_track(|slot| {
+        let t = slot.as_ref()?;
+        let tracks = tracks_for(t.peer, &t.kind);
+        let id = queue_step(&tracks, t.id, forward, current_repeat() == Repeat::All)?;
+        (id != t.id).then_some((t.peer, id))
+    })
+    .flatten();
+    if let Some((peer, id)) = target
+        && let Some(row) = row_of_peer(peer, id)
+    {
+        begin(peer, &row, 0.0);
+    }
+}
+
+fn stop() {
+    with_track(|slot| *slot = None);
+    TIMER.with(|timer| timer.stop());
+    publish();
+}
+
+fn set_volume(volume: f32) {
+    let volume = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 };
+    VOLUME.store(volume.to_bits(), Ordering::Relaxed);
+    with_app(|app| {
+        app.settings.player_volume = volume;
+        app.settings.save();
+    });
+    publish();
+}
+
+fn cycle_repeat() {
+    let next = current_repeat().next();
+    REPEAT.store(next as u8, Ordering::Relaxed);
+    with_app(|app| {
+        app.settings.player_repeat = next.as_str().to_owned();
+        app.settings.save();
     });
     publish();
 }
@@ -718,11 +889,15 @@ fn begin(peer: i64, row: &MessageRow, start: f64) {
         t.get()
     });
     let id = row.id;
+    let kind = row.kind.clone();
+    let title = track_title(row);
     with_track(|slot| {
         // Dropping the old engine stops its thread.
         *slot = Some(Track {
             peer,
             id,
+            kind,
+            title,
             total: f64::from(row.duration),
             phase: Phase::Loading,
             engine: None,
@@ -809,8 +984,7 @@ fn tick() {
             crate::menus::toast(tr!("Could not play"));
             with_track(|slot| *slot = None);
         }
-        // Played to the end: back to the idle row, as in Telegram.
-        Some(false) => with_track(|slot| *slot = None),
+        Some(false) => finish_track(),
         None => {}
     }
     publish();
@@ -819,16 +993,65 @@ fn tick() {
     }
 }
 
+fn finish_track() {
+    let repeat = current_repeat();
+    enum NextAction {
+        RestartCurrent,
+        Play(i64, MessageRow),
+        Stop,
+    }
+    let action = with_track(|slot| {
+        let Some(t) = slot.as_ref() else { return NextAction::Stop };
+        if repeat == Repeat::One {
+            return NextAction::RestartCurrent;
+        }
+        let tracks = tracks_for(t.peer, &t.kind);
+        match queue_step(&tracks, t.id, true, repeat == Repeat::All) {
+            Some(next_id) if next_id == t.id => NextAction::RestartCurrent,
+            Some(next_id) => match row_of_peer(t.peer, next_id) {
+                Some(row) => NextAction::Play(t.peer, row),
+                None => NextAction::Stop,
+            },
+            None => NextAction::Stop,
+        }
+    });
+    match action {
+        NextAction::RestartCurrent => {
+            with_track(|slot| {
+                if let Some(t) = slot {
+                    if let Some(path) = t.path.clone() {
+                        t.engine = Some(Engine::start(path, 0.0, false));
+                        t.start = 0.0;
+                        t.phase = Phase::Playing;
+                    } else {
+                        *slot = None;
+                    }
+                }
+            });
+        }
+        NextAction::Play(peer, row) => begin(peer, &row, 0.0),
+        NextAction::Stop => with_track(|slot| *slot = None),
+    }
+}
+
 /// Copies the player's state to the `Player` global the rows read.
 fn publish() {
     let Some(ui) = ui() else { return };
     let player = ui.global::<Player>();
     let chat = with_app(|app| app.chat).flatten();
+    let repeat = current_repeat();
+    player.set_volume(current_volume());
+    player.set_repeat(i32::from(repeat as u8));
     with_track(|slot| match slot {
         Some(t) => {
             let position = t.engine.as_ref().map_or(t.start, |e| e.position());
             let shown = chat == Some(t.peer);
+            let tracks = if shown { tracks_for(t.peer, &t.kind) } else { Vec::new() };
+            let wrap = repeat == Repeat::All;
+            let has_prev = queue_step(&tracks, t.id, false, wrap).is_some_and(|id| id != t.id);
+            let has_next = queue_step(&tracks, t.id, true, wrap).is_some_and(|id| id != t.id);
             player.set_shown(if shown { t.id } else { -1 });
+            player.set_active_id(t.id);
             player.set_state(match t.phase {
                 Phase::Loading => 1,
                 Phase::Playing => 2,
@@ -838,12 +1061,21 @@ fn publish() {
             player.set_elapsed(
                 if t.phase == Phase::Loading { format!("{}%", t.percent) } else { fmt_time(position) }.into(),
             );
+            player.set_total(fmt_time(t.total).into());
+            player.set_title(t.title.as_str().into());
+            player.set_has_prev(has_prev);
+            player.set_has_next(has_next);
         }
         None => {
             player.set_shown(-1);
+            player.set_active_id(-1);
             player.set_state(0);
             player.set_progress(0.0);
             player.set_elapsed("".into());
+            player.set_total("".into());
+            player.set_title("".into());
+            player.set_has_prev(false);
+            player.set_has_next(false);
         }
     });
 }
@@ -972,6 +1204,29 @@ mod tests {
         assert_eq!(item(&m).title, "Artist — Song");
         m.playable = false;
         assert_eq!(item(&m).kind, 0);
+    }
+
+    #[test]
+    fn queue_steps_forward_backward_and_wraps() {
+        let tracks = [10, 20, 30];
+        assert_eq!(queue_step(&tracks, 10, true, false), Some(20));
+        assert_eq!(queue_step(&tracks, 30, true, false), None);
+        assert_eq!(queue_step(&tracks, 30, true, true), Some(10));
+        assert_eq!(queue_step(&tracks, 20, false, false), Some(10));
+        assert_eq!(queue_step(&tracks, 10, false, false), None);
+        assert_eq!(queue_step(&tracks, 10, false, true), Some(30));
+        assert_eq!(queue_step(&[10], 10, true, true), Some(10));
+        assert_eq!(queue_step(&tracks, 99, true, true), None);
+    }
+
+    #[test]
+    fn repeat_cycles_and_round_trips() {
+        assert_eq!(Repeat::from_str("all").as_str(), "all");
+        assert_eq!(Repeat::from_str("one").as_str(), "one");
+        assert_eq!(Repeat::from_str("other").as_str(), "off");
+        assert_eq!(Repeat::Off.next(), Repeat::All);
+        assert_eq!(Repeat::All.next(), Repeat::One);
+        assert_eq!(Repeat::One.next(), Repeat::Off);
     }
 
     /// `OXIGRAM_AUDIO_SAMPLES=<dir>` with 3 s files (ogg/opus, mp3, m4a, ...):

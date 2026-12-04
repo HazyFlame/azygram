@@ -67,6 +67,12 @@ pub struct Settings {
     pub auto_lock: u32,
     /// "" (the system's), "en", "ru" or "uk".
     pub language: String,
+    /// Player volume (0.0..=1.0), remembered across runs.
+    #[serde(rename = "playerVolume")]
+    pub player_volume: f32,
+    /// Player repeat mode: "off", "all", or "one".
+    #[serde(rename = "playerRepeat")]
+    pub player_repeat: String,
 }
 
 impl Default for Settings {
@@ -86,6 +92,8 @@ impl Default for Settings {
             update_checked: 0,
             auto_lock: 60,
             language: String::new(),
+            player_volume: 1.0,
+            player_repeat: "off".to_owned(),
         }
     }
 }
