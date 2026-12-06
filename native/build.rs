@@ -1,6 +1,6 @@
 fn main() {
     // Translations: English in the sources, the rest in translations/<lang>/
-    // LC_MESSAGES/gramazy-native.po. No context per component, so texts made
+    // LC_MESSAGES/azygram-native.po. No context per component, so texts made
     // in Rust (src/i18n.rs) share the same entries.
     println!("cargo:rerun-if-changed=translations");
     let config = slint_build::CompilerConfiguration::new()
@@ -15,8 +15,8 @@ fn main() {
         println!("cargo:rerun-if-changed=icons/icon.ico");
         let mut res = tauri_winres::WindowsResource::new();
         res.set_icon("icons/icon.ico");
-        res.set("ProductName", "Gramazy");
-        res.set("FileDescription", "Gramazy");
+        res.set("ProductName", "Azygram");
+        res.set("FileDescription", "Azygram");
         res.compile().expect("failed to embed the Windows icon");
     }
 }

@@ -2,10 +2,10 @@
 //! avatar, title, subtitle, username, about, phone and the mute switch.
 //! Content follows `src/views/InfoPanel.svelte` of the WebView build.
 
-use gramazy_core::chats::{self, PeerInfo};
+use azygram_core::chats::{self, PeerInfo};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-use gramazy_core::{tr, trn};
+use azygram_core::{tr, trn};
 
 use crate::{AppWindow, ProfileLine, format, run, tg, ui, with_app};
 
@@ -129,7 +129,7 @@ fn load_photo(peer: i64, photo_id: String, generation: u64) {
 }
 
 /// What is known before the profile arrives.
-fn basic_subtitle(dialog: &gramazy_core::store::chats::DialogRow) -> String {
+fn basic_subtitle(dialog: &azygram_core::store::chats::DialogRow) -> String {
     match dialog.kind.as_str() {
         "saved" => tr!("Saved Messages"),
         "user" if dialog.bot => tr!("bot"),

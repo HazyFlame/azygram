@@ -1,4 +1,4 @@
-//! Start with the system. Windows: HKCU Run value "Gramazy"; Linux: an XDG
+//! Start with the system. Windows: HKCU Run value "Azygram"; Linux: an XDG
 //! autostart .desktop file; macOS: a LaunchAgent. All start the exe with
 //! `--autostart`, which keeps the window in the tray.
 
@@ -38,7 +38,7 @@ mod imp {
     use windows::core::{PCWSTR, w};
 
     const KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-    const NAME: PCWSTR = w!("Gramazy");
+    const NAME: PCWSTR = w!("Azygram");
 
     pub fn command(exe: &Path) -> String {
         format!("\"{}\" {}", exe.display(), super::FLAG)
@@ -100,7 +100,7 @@ mod imp {
     use std::path::{Path, PathBuf};
 
     fn file() -> Option<PathBuf> {
-        Some(dirs::config_dir()?.join("autostart").join("gramazy.desktop"))
+        Some(dirs::config_dir()?.join("autostart").join("azygram.desktop"))
     }
 
     /// Exec line value; quoted so spaces in the path survive.
@@ -114,7 +114,7 @@ mod imp {
             let _ = std::fs::create_dir_all(dir);
         }
         let text = format!(
-            "[Desktop Entry]\nType=Application\nName=Gramazy\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=Azygram\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
             command(exe)
         );
         let _ = std::fs::write(path, text);
@@ -136,7 +136,7 @@ mod imp {
 mod imp {
     use std::path::{Path, PathBuf};
 
-    const LABEL: &str = "app.gramazy.desktop";
+    const LABEL: &str = "app.azygram.desktop";
 
     fn file() -> Option<PathBuf> {
         Some(dirs::home_dir()?.join("Library/LaunchAgents").join(format!("{LABEL}.plist")))
@@ -193,7 +193,7 @@ mod tests {
     use super::*;
 
     /// Touches the real autostart entry of this user, so run by hand:
-    /// `cargo test -p gramazy-native autostart -- --ignored`.
+    /// `cargo test -p azygram-native autostart -- --ignored`.
     #[test]
     #[ignore]
     fn write_read_remove() {

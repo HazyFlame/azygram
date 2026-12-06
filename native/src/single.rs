@@ -1,10 +1,10 @@
 //! One copy per profile. The first copy holds an exclusive lock on
-//! `gramazy.single` in the config folder and listens on a loopback TCP port
-//! (written to `gramazy.port`); a later launch fails to take the lock, sends
+//! `azygram.single` in the config folder and listens on a loopback TCP port
+//! (written to `azygram.port`); a later launch fails to take the lock, sends
 //! "show" to that port and exits, and the running copy brings its window to
 //! the front, even from the tray. The lock dies with the process, so a crash
-//! leaves nothing stale. The core's `gramazy.lock` stays as a safety net.
-//! The folder is per user (and per GRAMAZY_HOME), so users never meet.
+//! leaves nothing stale. The core's `azygram.lock` stays as a safety net.
+//! The folder is per user (and per AZYGRAM_HOME), so users never meet.
 
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{Read, Write};
@@ -17,10 +17,10 @@ use slint::ComponentHandle;
 
 use crate::{AppWindow, tray};
 
-const LOCK_FILE: &str = "gramazy.single";
-const PORT_FILE: &str = "gramazy.port";
+const LOCK_FILE: &str = "azygram.single";
+const PORT_FILE: &str = "azygram.port";
 /// First word of the port file and the message that wakes the window.
-const MAGIC: &str = "gramazy-show";
+const MAGIC: &str = "azygram-show";
 
 /// Keeps the lock for the life of the process.
 static HELD: Mutex<Option<(File, TcpListener)>> = Mutex::new(None);
@@ -108,7 +108,7 @@ mod tests {
 
     #[test]
     fn second_claim_finds_the_first() {
-        let dir = std::env::temp_dir().join(format!("gramazy-single-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azygram-single-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(matches!(claim(&dir), Role::First));
         // A separate handle in the same process sees the lock as taken.

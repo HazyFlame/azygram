@@ -4,9 +4,9 @@
 
 use std::cell::RefCell;
 
-use gramazy_core::chats::{self, Folder};
-use gramazy_core::store::chats::DialogRow;
-use gramazy_core::tr;
+use azygram_core::chats::{self, Folder};
+use azygram_core::store::chats::DialogRow;
+use azygram_core::tr;
 use slint::{ModelRc, VecModel};
 
 use crate::{AppWindow, FolderTab, run, tg, ui, with_app};

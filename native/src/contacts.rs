@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use gramazy_core::actions;
-use gramazy_core::chats;
-use gramazy_core::tr;
-use gramazy_core::store::chats::{DialogRow, Presence};
+use azygram_core::actions;
+use azygram_core::chats;
+use azygram_core::tr;
+use azygram_core::store::chats::{DialogRow, Presence};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::{AppWindow, ContactItem, format, open_chat, run, tg, ui, with_app};

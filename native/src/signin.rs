@@ -5,9 +5,9 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
-use gramazy_core::login::CodeSent;
-use gramazy_core::tr;
-use gramazy_core::tg::UiState;
+use azygram_core::login::CodeSent;
+use azygram_core::tr;
+use azygram_core::tg::UiState;
 
 use crate::{AppWindow, run, show_state_quiet, tg, ui};
 

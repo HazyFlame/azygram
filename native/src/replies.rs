@@ -7,9 +7,9 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use gramazy_core::chats;
-use gramazy_core::store::chats::MessageRow;
-use gramazy_core::tr;
+use azygram_core::chats;
+use azygram_core::store::chats::MessageRow;
+use azygram_core::tr;
 
 use crate::{App, format, run, tg, with_app};
 

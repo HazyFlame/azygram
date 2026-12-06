@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="native/icons/icon.png" width="120" alt="Gramazy logo">
+<img src="native/icons/icon.png" width="120" alt="Azygram logo">
 
-# Gramazy
+# Azygram
 
 **A native Telegram desktop client in Rust that runs in a few dozen MB of RAM.**<br>
 Rust talks MTProto directly and draws its own window. No TDLib, no Electron, no WebView, no Qt.
@@ -16,7 +16,7 @@ Rust talks MTProto directly and draws its own window. No TDLib, no Electron, no 
 ## Why
 
 Official desktop clients keep a lot in memory: a big media cache, a whole UI
-toolkit, sometimes a bundled browser. Gramazy keeps only what is on screen.
+toolkit, sometimes a bundled browser. Azygram keeps only what is on screen.
 The network, the database and the window are one small Rust program: the
 interface is drawn by [Slint](https://slint.dev)'s software renderer, so there
 is no browser engine and no GPU driver in memory.
@@ -84,29 +84,29 @@ stories, several accounts, recording voice messages, secret chats.
 
 ## Install
 
-Installers are attached to the [releases](https://github.com/HazyFlame/gramazy/releases):
+Installers are attached to the [releases](https://github.com/HazyFlame/azygram/releases):
 
 | File | System |
 |---|---|
-| `gramazy-windows-x64-…-setup.exe` | Windows 10/11, 64-bit |
-| `gramazy-windows-x86-…-setup.exe` | Windows 10/11, 32-bit |
-| `gramazy-windows-arm64-…-setup.exe` | Windows 11 on ARM |
-| `gramazy-linux-x64-….deb` | Ubuntu 20.04+, Debian 11+, Mint |
-| `gramazy-linux-x64-….AppImage` | other distributions (glibc 2.31+: ALT p10, Fedora 33 and newer) |
-| `gramazy-macos-apple-silicon-….dmg` | Mac with M1/M2/M3/M4 (macOS 11+) |
-| `gramazy-macos-intel-….dmg` | Mac with Intel (macOS 10.13 High Sierra+) |
+| `azygram-windows-x64-…-setup.exe` | Windows 10/11, 64-bit |
+| `azygram-windows-x86-…-setup.exe` | Windows 10/11, 32-bit |
+| `azygram-windows-arm64-…-setup.exe` | Windows 11 on ARM |
+| `azygram-linux-x64-….deb` | Ubuntu 20.04+, Debian 11+, Mint |
+| `azygram-linux-x64-….AppImage` | other distributions (glibc 2.31+: ALT p10, Fedora 33 and newer) |
+| `azygram-macos-apple-silicon-….dmg` | Mac with M1/M2/M3/M4 (macOS 11+) |
+| `azygram-macos-intel-….dmg` | Mac with Intel (macOS 10.13 High Sierra+) |
 
 The builds are not code-signed. On Windows, if SmartScreen warns, choose
-**More info → Run anyway**. On macOS, right-click Gramazy → **Open** the
+**More info → Run anyway**. On macOS, right-click Azygram → **Open** the
 first time.
 
 ## Getting started
 
-Gramazy ships **without** an `api_id` / `api_hash`; you bring your own.
+Azygram ships **without** an `api_id` / `api_hash`; you bring your own.
 
 1. Sign in at <https://my.telegram.org> → **API development tools**.
 2. Create an application (any name) and copy `api_id` and `api_hash`.
-3. Start Gramazy, paste them, sign in with your phone number.
+3. Start Azygram, paste them, sign in with your phone number.
 
 Where Telegram is blocked, first open **Set up proxy** on the first screen
 (the keys can only be checked by connecting): turn on **Обход блокировок
@@ -120,9 +120,9 @@ except Telegram's servers.
 You need [Rust](https://rustup.rs) (stable).
 
 ```sh
-git clone https://github.com/HazyFlame/gramazy
-cd gramazy
-cargo run --release -p gramazy-native
+git clone https://github.com/HazyFlame/azygram
+cd azygram
+cargo run --release -p azygram-native
 ```
 
 On Linux install the development packages first (Debian/Ubuntu names):
@@ -146,7 +146,7 @@ them; it only runs when started by hand.
 <br>
 
 ```sh
-cargo test -p gramazy-core -p gramazy-native   # unit tests
+cargo test -p azygram-core -p azygram-native   # unit tests
 cargo test -- --ignored                        # also talks to Telegram's servers
 ```
 
@@ -176,7 +176,7 @@ native/              the app: Slint window and its Rust side
   vendor/            Slint's software renderer with colour emoji
 ```
 
-Up to version 0.1 Gramazy drew its window with a WebView (Tauri + Svelte); since 0.2 it is fully native.
+Up to version 0.1 Azygram drew its window with a WebView (Tauri + Svelte); since 0.2 it is fully native.
 
 </details>
 
@@ -188,8 +188,8 @@ at once.
 
 To add a language:
 
-1. Copy `native/translations/ru/LC_MESSAGES/gramazy-native.po` to
-   `native/translations/<code>/LC_MESSAGES/gramazy-native.po` (`<code>` is
+1. Copy `native/translations/ru/LC_MESSAGES/azygram-native.po` to
+   `native/translations/<code>/LC_MESSAGES/azygram-native.po` (`<code>` is
    the language's code: `de`, `pl`, `kk`…).
 2. Set `Language:` and `Plural-Forms:` in its header (see the
    [gettext list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html)),
@@ -197,12 +197,12 @@ To add a language:
    [Poedit](https://poedit.net) opens the file as it is.
 3. Add the language to `LANGUAGES` and `resolve` in `native/src/i18n.rs` and
    the plural rule to `plural_index`.
-4. `cargo test -p gramazy-native i18n` checks that every text is translated;
+4. `cargo test -p azygram-native i18n` checks that every text is translated;
    then open a pull request.
 
 ## Playing fair
 
-Gramazy is an unofficial client built on the Telegram API and is not
+Azygram is an unofficial client built on the Telegram API and is not
 affiliated with Telegram. It follows the
 [API Terms of Service](https://core.telegram.org/api/terms): no "ghost mode",
 no hidden read receipts or typing status, no keeping of deleted or
@@ -212,7 +212,7 @@ self-destructing messages.
 
 [MIT](LICENSE) © Timon2306
 
-Use, change and share Gramazy freely, including in your own projects. The one
+Use, change and share Azygram freely, including in your own projects. The one
 condition: keep the copyright notice from [LICENSE](LICENSE), crediting
 Timon2306, in every copy and every project based on this code.
 
@@ -224,6 +224,6 @@ Colour country flags come from the "Twemoji Country Flags" font
 ([country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill),
 MIT) with art from [Twemoji](https://github.com/twitter/twemoji) under
 [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); see
-`native/fonts/GramazyFlags-LICENSE.md`. Open Sans is under the SIL OFL.
+`native/fonts/AzygramFlags-LICENSE.md`. Open Sans is under the SIL OFL.
 
 <a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" height="48" alt="Made with Slint"></a>

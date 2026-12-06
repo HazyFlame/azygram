@@ -4,12 +4,12 @@
 use std::future::Future;
 use std::time::Duration;
 
-use gramazy_core::actions;
-use gramazy_core::chats;
-use gramazy_core::error::UiError;
-use gramazy_core::store::chats::DialogRow;
-use gramazy_core::tg::Me;
-use gramazy_core::tr;
+use azygram_core::actions;
+use azygram_core::chats;
+use azygram_core::error::UiError;
+use azygram_core::store::chats::DialogRow;
+use azygram_core::tg::Me;
+use azygram_core::tr;
 use slint::ComponentHandle;
 
 use crate::{AppWindow, format, open_chat, run, show_state, tg, ui, with_app};
@@ -284,7 +284,7 @@ pub(crate) fn dialog_action(peer: i64, name: &str) {
 fn sign_out() {
     // The window shows the sign-in at once; Telegram is told and the local
     // data wiped in the background.
-    signed_out(gramazy_core::tg::UiState::NeedPhone);
+    signed_out(azygram_core::tg::UiState::NeedPhone);
     run(async { tg().sign_out().await }, |result| match result {
         Ok(state) => {
             // Only while the sign-in still shows the phone step: the user
@@ -293,7 +293,7 @@ fn sign_out() {
             if !on_phone() {
                 return;
             }
-            if matches!(state, gramazy_core::tg::UiState::NeedKeys) {
+            if matches!(state, azygram_core::tg::UiState::NeedKeys) {
                 show_state(Ok(state));
                 return;
             }
@@ -316,7 +316,7 @@ fn sign_out() {
 pub(crate) fn session_lost(code: &str) -> bool {
     use std::sync::atomic::{AtomicBool, Ordering};
     static CHECKING: AtomicBool = AtomicBool::new(false);
-    let gone = gramazy_core::tg::session_gone(code);
+    let gone = azygram_core::tg::session_gone(code);
     if !gone && code != "NOT_AUTHORIZED" {
         return false;
     }
@@ -330,7 +330,7 @@ pub(crate) fn session_lost(code: &str) -> bool {
                 if !gone {
                     match tg().state().await {
                         // Still signed in, or no answer (offline): keep everything.
-                        Ok(state @ gramazy_core::tg::UiState::Ready { .. }) => return Ok(Some(state)),
+                        Ok(state @ azygram_core::tg::UiState::Ready { .. }) => return Ok(Some(state)),
                         Err(err) => return Err(err),
                         Ok(_) => {}
                     }
@@ -343,7 +343,7 @@ pub(crate) fn session_lost(code: &str) -> bool {
                     // Still signed in after all: nothing to do.
                     Ok(Some(_)) => {}
                     Ok(None) => {
-                        let state = gramazy_core::tg::UiState::NeedPhone;
+                        let state = azygram_core::tg::UiState::NeedPhone;
                         signed_out(state);
                     }
                     // Offline: nothing is dropped; the next request tries again.
@@ -357,7 +357,7 @@ pub(crate) fn session_lost(code: &str) -> bool {
 
 /// After a sign-out (here, or the session ended elsewhere): the window
 /// forgets the account and shows the sign-in, without a restart.
-pub(crate) fn signed_out(state: gramazy_core::tg::UiState) {
+pub(crate) fn signed_out(state: azygram_core::tg::UiState) {
     // Chats, messages, pictures, search, profile, viewer, drafts.
     crate::forget_view();
     crate::drafts::clear();

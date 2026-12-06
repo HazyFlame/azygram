@@ -387,6 +387,67 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "azygram-core"
+version = "0.3.4"
+dependencies = [
+ "argon2",
+ "futures-util",
+ "grammers-client",
+ "grammers-crypto",
+ "grammers-mtproto",
+ "grammers-session",
+ "qrcode",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "tokio-socks",
+ "tokio-tungstenite",
+ "webpki-roots",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "azygram-native"
+version = "0.3.4"
+dependencies = [
+ "arboard",
+ "azygram-core",
+ "chrono",
+ "cpal",
+ "dirs",
+ "gstreamer",
+ "gstreamer-app",
+ "gstreamer-video",
+ "gtk",
+ "image",
+ "libc",
+ "notify-rust",
+ "objc2 0.6.5",
+ "objc2-av-foundation",
+ "objc2-core-foundation",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "opus-decoder",
+ "rfd",
+ "serde",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "symphonia",
+ "sys-locale",
+ "tauri-winres",
+ "tauri-winrt-notification",
+ "tokio",
+ "tray-icon",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+]
+
+[[package]]
 name = "base16ct"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2128,67 +2189,6 @@ dependencies = [
  "presser",
  "thiserror 2.0.21",
  "windows 0.62.2",
-]
-
-[[package]]
-name = "gramazy-core"
-version = "0.3.4"
-dependencies = [
- "argon2",
- "futures-util",
- "grammers-client",
- "grammers-crypto",
- "grammers-mtproto",
- "grammers-session",
- "qrcode",
- "ring",
- "rusqlite",
- "serde",
- "serde_json",
- "tokio",
- "tokio-rustls",
- "tokio-socks",
- "tokio-tungstenite",
- "webpki-roots",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "gramazy-native"
-version = "0.3.4"
-dependencies = [
- "arboard",
- "chrono",
- "cpal",
- "dirs",
- "gramazy-core",
- "gstreamer",
- "gstreamer-app",
- "gstreamer-video",
- "gtk",
- "image",
- "libc",
- "notify-rust",
- "objc2 0.6.5",
- "objc2-av-foundation",
- "objc2-core-foundation",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "opus-decoder",
- "rfd",
- "serde",
- "serde_json",
- "slint",
- "slint-build",
- "symphonia",
- "sys-locale",
- "tauri-winres",
- "tauri-winrt-notification",
- "tokio",
- "tray-icon",
- "windows 0.62.2",
- "windows-core 0.62.2",
 ]
 
 [[package]]

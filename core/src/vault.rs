@@ -1,4 +1,4 @@
-//! The local passcode ("Код-пароль"): the key that encrypts Gramazy's data
+//! The local passcode ("Код-пароль"): the key that encrypts Azygram's data
 //! on disk while a passcode is set.
 //!
 //! * The key is Argon2id(passcode, salt). `lock.json` keeps only the salt,
@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 pub const FILE_NAME: &str = "lock.json";
 /// What the check block holds.
-const CHECK: &[u8] = b"gramazy passcode check v1";
+const CHECK: &[u8] = b"azygram passcode check v1";
 /// Argon2id: about 0.1 s on a fast desktop and 0.3-0.5 s on a weak laptop;
 /// 19 MiB while deriving (OWASP's figure), freed right after.
 const MEMORY_KIB: u32 = 19 * 1024;
@@ -255,7 +255,7 @@ mod tests {
     #[test]
     fn right_and_wrong_passcode() {
         let (file, key) = create("2468").unwrap();
-        assert!(!file.check.contains("gramazy"));
+        assert!(!file.check.contains("azygram"));
         let again = unlock(&file, "2468").unwrap();
         assert_eq!(again.0, key.0);
         assert_eq!(unlock(&file, "2469").err(), Some(VaultError::WrongPasscode));
@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn file_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("gramazy-vault-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azygram-vault-test-{}", std::process::id()));
         let (file, key) = create("pass word").unwrap();
         save(&dir, &file).unwrap();
         assert_eq!(load(&dir), Some(file.clone()));
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn media_files() {
         let _turn = MEDIA_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("gramazy-media-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azygram-media-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("a.jpg");
         let (_, key) = create("1234").unwrap();

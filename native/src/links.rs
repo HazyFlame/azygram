@@ -7,9 +7,9 @@
 //! its target: `oxi-hidden:`, `oxi-mention:`, `oxi-user:` and `oxi-tag:` are
 //! handled here; anything else is a plain URL for the browser.
 
-use gramazy_core::actions;
-use gramazy_core::tr;
-use gramazy_core::store::chats::{Entity, MessageRow};
+use azygram_core::actions;
+use azygram_core::tr;
+use azygram_core::store::chats::{Entity, MessageRow};
 
 use crate::{format, run, tg, ui, with_app};
 
@@ -234,7 +234,7 @@ fn open(target: &str) {
     }
 }
 
-/// t.me/name and tg://resolve?domain=name open the chat in Gramazy; other
+/// t.me/name and tg://resolve?domain=name open the chat in Azygram; other
 /// addresses go to the browser.
 pub fn open_url(url: &str) {
     if let Some(name) = telegram_username(url) {

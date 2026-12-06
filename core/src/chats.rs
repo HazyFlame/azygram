@@ -1261,7 +1261,7 @@ mod save_tests {
 
     #[test]
     fn existing_files_are_not_overwritten() {
-        let dir = std::env::temp_dir().join(format!("gramazy-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azygram-save-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("x.txt"), b"1").unwrap();
         std::fs::write(dir.join("x (1).txt"), b"1").unwrap();
@@ -1277,7 +1277,7 @@ mod cache_tests {
 
     #[test]
     fn oldest_files_go_first_and_the_new_one_stays() {
-        let dir = std::env::temp_dir().join(format!("gramazy-trim-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azygram-trim-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for name in ["a", "b", "c"] {
             std::fs::write(dir.join(name), [0u8; 10]).unwrap();

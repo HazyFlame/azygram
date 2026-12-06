@@ -1,17 +1,17 @@
 [package]
-name = "gramazy-native"
+name = "azygram-native"
 version = "0.3.4"
-description = "Gramazy with a native window: no WebView"
+description = "Azygram with a native window: no WebView"
 authors = ["Timon2306"]
 license = "MIT"
 edition = "2024"
 
 [[bin]]
-name = "gramazy-native"
+name = "azygram-native"
 path = "src/main.rs"
 
 [dependencies]
-gramazy-core = { path = "../core" }
+azygram-core = { path = "../core" }
 # Software renderer is the default (see [features]): no OpenGL context, whose
 # driver memory would cost more than the whole UI. No accessibility tree for now (AccessKit keeps
 # a second copy of every widget).
@@ -117,10 +117,10 @@ tauri-winres = "0.3"
 # Installers: `cargo install cargo-packager --locked`, then, from native/,
 # `cargo packager --release` (formats are picked per OS below).
 [package.metadata.packager]
-product-name = "Gramazy"
-identifier = "app.gramazy.desktop"
-description = "Gramazy, a fast Telegram client with a native window"
-long-description = "Gramazy is a Telegram client with a native window instead of a WebView."
+product-name = "Azygram"
+identifier = "app.azygram.desktop"
+description = "Azygram, a fast Telegram client with a native window"
+long-description = "Azygram is a Telegram client with a native window instead of a WebView."
 authors = ["Timon2306"]
 license-file = "../LICENSE"
 category = "SocialNetworking"

@@ -2,9 +2,9 @@
 //! helpers in `src/lib/ipc.ts` of the WebView build.
 
 use chrono::{DateTime, Datelike, Local, TimeZone};
-use gramazy_core::error::UiError;
-use gramazy_core::store::chats::{DialogRow, MessageRow, Presence};
-use gramazy_core::{tr, trn};
+use azygram_core::error::UiError;
+use azygram_core::store::chats::{DialogRow, MessageRow, Presence};
+use azygram_core::{tr, trn};
 use slint::Color;
 
 const AVATAR_COLORS: [u32; 7] = [
@@ -192,7 +192,7 @@ pub fn kind_label(kind: &str) -> Option<String> {
     })
 }
 
-/// Kinds Gramazy cannot draw: the bubble offers the post in Telegram.
+/// Kinds Azygram cannot draw: the bubble offers the post in Telegram.
 pub fn is_foreign(kind: &str) -> bool {
     matches!(kind, "paid" | "story" | "giveaway" | "invoice" | "game" | "todo" | "unsupported")
 }
@@ -264,7 +264,7 @@ pub fn error(err: &UiError) -> String {
         "CHAT_WRITE_FORBIDDEN" => tr!("You can't write in this chat."),
         "USER_IS_BLOCKED" => tr!("The user has blocked you."),
         "WRONG_STAGE" => tr!("This sign-in step is no longer valid. Start signing in again."),
-        "ALREADY_RUNNING" => tr!("Gramazy is already running with this account. Close the other window (and the tray icon)."),
+        "ALREADY_RUNNING" => tr!("Azygram is already running with this account. Close the other window (and the tray icon)."),
         _ => return format!("{} ({})", err.message, err.code),
     }
 }

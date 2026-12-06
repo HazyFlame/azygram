@@ -1,7 +1,7 @@
-//! Gramazy with a native Slint window instead of a WebView.
+//! Azygram with a native Slint window instead of a WebView.
 //!
 //! Threads: the Slint event loop owns the window and all view state (`App`,
-//! kept in a thread-local); a small tokio runtime runs `gramazy-core`. Work
+//! kept in a thread-local); a small tokio runtime runs `azygram-core`. Work
 //! goes to tokio with [`run`], and results come back through
 //! `slint::invoke_from_event_loop`, so the view state is only ever touched on
 //! the UI thread and needs no locks.
@@ -50,20 +50,20 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use gramazy_core::chats;
-use gramazy_core::error::UiError;
-use gramazy_core::store::chats::{DialogRow, MessageRow};
-use gramazy_core::tg::{Telegram, UiState};
-use gramazy_core::{tr, trn};
-use gramazy_core::updates::{EventSink, UiEvent};
+use azygram_core::chats;
+use azygram_core::error::UiError;
+use azygram_core::store::chats::{DialogRow, MessageRow};
+use azygram_core::tg::{Telegram, UiState};
+use azygram_core::{tr, trn};
+use azygram_core::updates::{EventSink, UiEvent};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 slint::include_modules!();
 
 /// Same folders as the Tauri build (its bundle identifier), so both share the
-/// keys, the session and the cache. The lock in `gramazy-core` keeps them
+/// keys, the session and the cache. The lock in `azygram-core` keeps them
 /// from running at the same time.
-const APP_ID: &str = "app.gramazy.desktop";
+const APP_ID: &str = "app.azygram.desktop";
 const HISTORY_PAGE: usize = 50;
 const TITLE_EVERY: Duration = Duration::from_secs(3);
 /// Messages closer than this (seconds) from one sender form one run.
@@ -211,10 +211,10 @@ fn portable_home() -> Option<std::path::PathBuf> {
 }
 
 fn main() {
-    // A portable copy keeps everything next to its executable; GRAMAZY_HOME
+    // A portable copy keeps everything next to its executable; AZYGRAM_HOME
     // does the same for tests and measurements that never touch the real
     // account. Otherwise the usual per-user folders are used.
-    let home = portable_home().or_else(|| std::env::var_os("GRAMAZY_HOME").map(std::path::PathBuf::from));
+    let home = portable_home().or_else(|| std::env::var_os("AZYGRAM_HOME").map(std::path::PathBuf::from));
     let dirs = match home {
         Some(home) => (Some(home.clone()), Some(home.clone()), Some(home)),
         None => (dirs::config_dir(), dirs::data_dir(), dirs::cache_dir()),
@@ -293,7 +293,7 @@ fn main() {
             dialogs_epoch: 0,
         })
     });
-    let bench = std::env::var_os("GRAMAZY_BENCH").is_some();
+    let bench = std::env::var_os("AZYGRAM_BENCH").is_some();
     ui.set_bench(bench);
     // In the benchmark, a 1 ms timer measures the event loop's longest
     // stalls: a slow frame (or row creation) delays the next tick. Average
@@ -399,16 +399,16 @@ fn main() {
         with_app(|app| app.prune_typing());
     });
 
-    // "Gramazy — 31 МБ ОЗУ", measured like the Tauri build does.
+    // "Azygram — 31 МБ ОЗУ", measured like the Tauri build does.
     let title_timer = slint::Timer::default();
     let weak = ui.as_weak();
     title_timer.start(slint::TimerMode::Repeated, TITLE_EVERY, move || {
         let Some(ui) = weak.upgrade() else { return };
-        if let Some(info) = gramazy_core::mem::usage() {
+        if let Some(info) = azygram_core::mem::usage() {
             let unread: i32 = with_app(|app| app.unread_total()).unwrap_or(0);
             let count = if unread > 0 { format!(" ({unread})") } else { String::new() };
             ui.set_window_title(
-                format!("Gramazy{count} — {}", tr!("{} MB of RAM", info.bytes / (1024 * 1024))).into(),
+                format!("Azygram{count} — {}", tr!("{} MB of RAM", info.bytes / (1024 * 1024))).into(),
             );
         }
     });
@@ -839,7 +839,7 @@ fn open_chat(peer: i64) {
 fn open_discussion(message_id: i32) {
     let Some(Some(peer)) = with_app(|app| app.chat) else { return };
     run(
-        async move { gramazy_core::chats::discussion(tg(), peer, message_id).await },
+        async move { azygram_core::chats::discussion(tg(), peer, message_id).await },
         |result| match result {
             Ok((peer_id, id)) => open_chat_at(peer_id, Some(id)),
             Err(err) => menus::toast(format::error(&err)),
@@ -852,7 +852,7 @@ fn comments_text(comments: i32) -> String {
     if comments <= 0 {
         return String::new();
     }
-    gramazy_core::trn!("{n} comment", "{n} comments", comments)
+    azygram_core::trn!("{n} comment", "{n} comments", comments)
 }
 
 fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
@@ -1020,7 +1020,7 @@ fn load_older() {
                         let started = std::time::Instant::now();
                         let count = rows.len();
                         app.prepend(rows);
-                        if std::env::var_os("GRAMAZY_BENCH").is_some() {
+                        if std::env::var_os("AZYGRAM_BENCH").is_some() {
                             eprintln!("prepend {count} rows: {} ms", started.elapsed().as_millis());
                         }
                     }
@@ -1317,16 +1317,16 @@ impl App {
             .find(|p| !pictures::has_picture(p) && !audio::is_track(p) && !files::is_file(p))
             .and_then(|p| format::kind_label(&p.kind))
             .unwrap_or_default();
-        // What Gramazy cannot draw (paid posts, stories, giveaways…): say so,
+        // What Azygram cannot draw (paid posts, stories, giveaways…): say so,
         // and offer the post in Telegram instead of an empty bubble.
         let foreign = format::is_foreign(&m.kind);
         let media_link = if foreign { format::post_link(m.peer_id, m.id).unwrap_or_default() } else { String::new() };
         let label = if !foreign {
             label
         } else if media_link.is_empty() {
-            gramazy_core::tr!("{} — open it in the Telegram app", label)
+            azygram_core::tr!("{} — open it in the Telegram app", label)
         } else {
-            gramazy_core::tr!("{} — open in Telegram", label)
+            azygram_core::tr!("{} — open in Telegram", label)
         };
         let reaction_rows = self.reaction_rows(&parts);
         // Links only for a single message's text (an album caption keeps plain text).

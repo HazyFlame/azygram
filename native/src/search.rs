@@ -7,10 +7,10 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use gramazy_core::actions::{self, FoundChat, FoundMessage};
-use gramazy_core::chats;
-use gramazy_core::store::chats::{DialogRow, MessageRow};
-use gramazy_core::{tr, trn};
+use azygram_core::actions::{self, FoundChat, FoundMessage};
+use azygram_core::chats;
+use azygram_core::store::chats::{DialogRow, MessageRow};
+use azygram_core::{tr, trn};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::{App, AppWindow, DialogItem, SearchHit, format, request_avatar, run, tg, with_app};
@@ -556,7 +556,7 @@ fn show_found(app: &mut App, messages: Vec<FoundMessage>, chats: Vec<FoundChat>)
 #[cfg(test)]
 mod tests {
     use super::{found_line, username_of};
-    use gramazy_core::actions::FoundChat;
+    use azygram_core::actions::FoundChat;
 
     #[test]
     fn found_lines() {

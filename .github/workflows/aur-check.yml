@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: ["gramazy-bin", "gramazy"]
+        package: ["azygram-bin", "azygram"]
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:

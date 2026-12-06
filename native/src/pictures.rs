@@ -13,9 +13,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use gramazy_core::chats;
-use gramazy_core::store::chats::MessageRow;
-use gramazy_core::tr;
+use azygram_core::chats;
+use azygram_core::store::chats::MessageRow;
+use azygram_core::tr;
 use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
 use crate::{App, AppWindow, MediaCell, format, run, tg, ui, with_app};
@@ -881,7 +881,7 @@ fn save() {
         return;
     };
     let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("jpg").to_owned();
-    let target = free_name(&dir, &format!("gramazy_{id}"), &ext);
+    let target = free_name(&dir, &format!("azygram_{id}"), &ext);
     match std::fs::copy(&file, &target) {
         Ok(_) => {
             with_app(|app| {
@@ -900,7 +900,7 @@ fn save() {
 /// `dir/stem.ext`, or `dir/stem (2).ext` and so on when taken.
 /// A picture from the media cache (opened first when the passcode sealed it).
 pub fn open_image(path: impl AsRef<Path>) -> image::ImageResult<image::DynamicImage> {
-    let bytes = gramazy_core::vault::read_media(path.as_ref()).map_err(image::ImageError::IoError)?;
+    let bytes = azygram_core::vault::read_media(path.as_ref()).map_err(image::ImageError::IoError)?;
     image::load_from_memory(&bytes)
 }
 

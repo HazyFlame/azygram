@@ -1,12 +1,12 @@
 //! Timings of slow steps (sign-out, connecting, QR, the first dialogs) on
-//! stderr when GRAMAZY_TIMING is set; nothing otherwise.
+//! stderr when AZYGRAM_TIMING is set; nothing otherwise.
 
 use std::sync::OnceLock;
 use std::time::Instant;
 
 fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("GRAMAZY_TIMING").is_some())
+    *ON.get_or_init(|| std::env::var_os("AZYGRAM_TIMING").is_some())
 }
 
 /// Prints "[timing] <what>: <ms> ms" since `since`.

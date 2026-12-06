@@ -1,9 +1,9 @@
-# Ukrainian translation of Gramazy.
-# To translate Gramazy: copy this file to translations/<lang>/LC_MESSAGES/,
+# Ukrainian translation of Azygram.
+# To translate Azygram: copy this file to translations/<lang>/LC_MESSAGES/,
 # translate each msgstr, set Language and Plural-Forms, open a pull request.
 msgid ""
 msgstr ""
-"Project-Id-Version: gramazy-native\n"
+"Project-Id-Version: azygram-native\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -235,8 +235,8 @@ msgstr "Користувач вас заблокував."
 msgid "This sign-in step is no longer valid. Start signing in again."
 msgstr "Цей крок входу вже неактуальний. Почніть вхід заново."
 
-msgid "Gramazy is already running with this account. Close the other window (and the tray icon)."
-msgstr "Gramazy уже запущено з цим обліковим записом. Закрийте інше вікно (і значок у треї)."
+msgid "Azygram is already running with this account. Close the other window (and the tray icon)."
+msgstr "Azygram уже запущено з цим обліковим записом. Закрийте інше вікно (і значок у треї)."
 
 msgid "You: "
 msgstr "Ви: "
@@ -274,14 +274,14 @@ msgstr "Код підтвердження"
 msgid "Cloud password"
 msgstr "Хмарний пароль"
 
-msgid "Gramazy is locked"
-msgstr "Gramazy заблоковано"
+msgid "Azygram is locked"
+msgstr "Azygram заблоковано"
 
 msgid "Connecting…"
 msgstr "Підключення…"
 
-msgid "Gramazy works only with your own keys. Get an api_id and api_hash at my.telegram.org → API development tools."
-msgstr "Gramazy працює лише з вашими ключами. Отримайте api_id та api_hash на my.telegram.org → API development tools."
+msgid "Azygram works only with your own keys. Get an api_id and api_hash at my.telegram.org → API development tools."
+msgstr "Azygram працює лише з вашими ключами. Отримайте api_id та api_hash на my.telegram.org → API development tools."
 
 msgid "32 characters"
 msgstr "32 символи"
@@ -370,8 +370,8 @@ msgstr "Увімк."
 msgid "Off"
 msgstr "Вимк."
 
-msgid "Gramazy data on this computer is encrypted. It can't be read without the code; when locked, Gramazy disconnects from Telegram."
-msgstr "Дані Gramazy на цьому комп'ютері зашифровано. Без коду їх не прочитати; під час блокування Gramazy відключається від Telegram."
+msgid "Azygram data on this computer is encrypted. It can't be read without the code; when locked, Azygram disconnects from Telegram."
+msgstr "Дані Azygram на цьому комп'ютері зашифровано. Без коду їх не прочитати; під час блокування Azygram відключається від Telegram."
 
 msgid "The passcode encrypts the session, API keys and chat cache on this computer (Argon2id and ChaCha20-Poly1305). The code is stored only by you: a forgotten code can't be recovered."
 msgstr "Код-пароль шифрує сесію, ключі API та кеш чатів на цьому комп'ютері (Argon2id і ChaCha20-Poly1305). Код зберігається лише у вас: забутий код не відновити."
@@ -1315,8 +1315,8 @@ msgstr "Надсилання скасовано"
 msgid "The file is empty."
 msgstr "Файл порожній."
 
-msgid "The file is too big: Gramazy sends files up to 512 MB."
-msgstr "Файл завеликий: Gramazy надсилає файли до 512 МБ."
+msgid "The file is too big: Azygram sends files up to 512 MB."
+msgstr "Файл завеликий: Azygram надсилає файли до 512 МБ."
 
 msgid "Could not read the file. It may have been deleted or be in use by another program."
 msgstr "Не вдалося прочитати файл. Можливо, його видалено або він зайнятий іншою програмою."
@@ -1864,8 +1864,8 @@ msgstr "Системні сповіщення про нові повідомле
 msgid "Start with the system"
 msgstr "Запускати разом із системою"
 
-msgid "Gramazy starts when you sign in to the system and waits in the tray; the window does not open."
-msgstr "Gramazy стартує під час входу в систему і чекає в треї, вікно не відкривається."
+msgid "Azygram starts when you sign in to the system and waits in the tray; the window does not open."
+msgstr "Azygram стартує під час входу в систему і чекає в треї, вікно не відкривається."
 
 msgid "Light theme"
 msgstr "Світла тема"
@@ -1879,8 +1879,8 @@ msgstr "Дрібний"
 msgid "Large"
 msgstr "Великий"
 
-msgid "It cannot be recovered: the encrypted Gramazy data on this computer will be deleted, and you will have to enter the API keys and sign in again. Your Telegram account and chats are not affected; this sign-in stays in the list of active sessions until you end it from another device."
-msgstr "Його не можна відновити: зашифровані дані Gramazy на цьому комп'ютері буде видалено, і доведеться знову ввести ключі API та увійти. Обліковий запис і листування в Telegram не постраждають; цей вхід залишиться в списку активних сеансів, доки його не завершити з іншого пристрою."
+msgid "It cannot be recovered: the encrypted Azygram data on this computer will be deleted, and you will have to enter the API keys and sign in again. Your Telegram account and chats are not affected; this sign-in stays in the list of active sessions until you end it from another device."
+msgstr "Його не можна відновити: зашифровані дані Azygram на цьому комп'ютері буде видалено, і доведеться знову ввести ключі API та увійти. Обліковий запис і листування в Telegram не постраждають; цей вхід залишиться в списку активних сеансів, доки його не завершити з іншого пристрою."
 
 msgid "after {} min"
 msgstr "через {} хв"
@@ -1972,8 +1972,8 @@ msgstr "Вимкнути всі сповіщення"
 msgid "{} unread"
 msgstr "{} непрочитаних"
 
-msgid "Open Gramazy"
-msgstr "Відкрити Gramazy"
+msgid "Open Azygram"
+msgstr "Відкрити Azygram"
 
 msgid "Lock"
 msgstr "Заблокувати"

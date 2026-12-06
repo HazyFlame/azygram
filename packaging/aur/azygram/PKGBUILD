@@ -1,17 +1,17 @@
 # Maintainer: HazyFlame <https://github.com/HazyFlame>
-pkgname=gramazy
+pkgname=azygram
 pkgver=0.3.2
 pkgrel=1
 pkgdesc="Native Telegram desktop client in Rust that runs in a few MB of RAM"
 arch=('x86_64' 'aarch64')
-url="https://github.com/HazyFlame/gramazy"
+url="https://github.com/HazyFlame/azygram"
 license=('MIT')
 depends=('gtk3' 'libayatana-appindicator' 'alsa-lib' 'libxkbcommon' 'fontconfig' 'dbus'
          'gstreamer' 'gst-plugins-base-libs' 'hicolor-icon-theme')
 makedepends=('cargo' 'pkgconf' 'xdotool' 'wayland')
 optdepends=('gst-plugins-good: more video formats'
             'gst-libav: H.264 and other common codecs for video')
-conflicts=('gramazy-bin')
+conflicts=('azygram-bin')
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('ebc8a197228ef2d568544dfcf92a023314b8a0cefc30291fbe23c914a72c896e')
@@ -26,32 +26,32 @@ build() {
   cd "$pkgname-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
-  cargo build --frozen --release -p gramazy-native --features gstreamer
+  cargo build --frozen --release -p azygram-native --features gstreamer
 }
 
 check() {
   cd "$pkgname-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
-  cargo test --frozen --release -p gramazy-core -p gramazy-native --features gramazy-native/gstreamer
+  cargo test --frozen --release -p azygram-core -p azygram-native --features azygram-native/gstreamer
 }
 
 package() {
   cd "$pkgname-$pkgver"
-  install -Dm755 target/release/gramazy-native "$pkgdir/usr/bin/gramazy-native"
-  install -Dm644 native/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/gramazy-native.png"
-  install -Dm644 native/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/gramazy-native.png"
-  install -Dm644 native/icons/64x64.png "$pkgdir/usr/share/icons/hicolor/64x64/apps/gramazy-native.png"
-  install -Dm644 native/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/gramazy-native.png"
-  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/gramazy-native.desktop" <<DESKTOP
+  install -Dm755 target/release/azygram-native "$pkgdir/usr/bin/azygram-native"
+  install -Dm644 native/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/azygram-native.png"
+  install -Dm644 native/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/azygram-native.png"
+  install -Dm644 native/icons/64x64.png "$pkgdir/usr/share/icons/hicolor/64x64/apps/azygram-native.png"
+  install -Dm644 native/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/azygram-native.png"
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/azygram-native.desktop" <<DESKTOP
 [Desktop Entry]
-Name=Gramazy
+Name=Azygram
 Comment=Telegram client with a native window
-Exec=gramazy-native
-Icon=gramazy-native
+Exec=azygram-native
+Icon=azygram-native
 Terminal=false
 Type=Application
 Categories=Network;InstantMessaging;
-StartupWMClass=gramazy-native
+StartupWMClass=azygram-native
 DESKTOP
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

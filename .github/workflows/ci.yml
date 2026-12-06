@@ -5,7 +5,7 @@ name: CI
 on:
   workflow_dispatch:
 
-# Read-only token, and no secrets anywhere: Gramazy ships without API keys.
+# Read-only token, and no secrets anywhere: Azygram ships without API keys.
 permissions:
   contents: read
 
@@ -55,7 +55,7 @@ jobs:
           workspaces: .
 
       - name: Tests
-        run: cargo test -p gramazy-core -p gramazy-native ${{ matrix.features }}
+        run: cargo test -p azygram-core -p azygram-native ${{ matrix.features }}
 
       - name: Build
-        run: cargo build --release -p gramazy-native ${{ matrix.features }}
+        run: cargo build --release -p azygram-native ${{ matrix.features }}
