@@ -2465,9 +2465,12 @@ component LoginCard inherits Rectangle {
 component DrawerItem inherits Rectangle {
     in property <string> text;
     callback clicked();
-    height: max(44px, 44px * Theme.scale);
-    background: touch.has-hover ? Theme.hover : transparent;
+    height: max(46px, 46px * Theme.scale);
+    // A press shows at once: the row used to answer only on hover, which
+    // made a click feel like it had not registered until the panel changed.
+    background: touch.pressed ? Theme.active : touch.has-hover ? Theme.hover : transparent;
     touch := TouchArea {
+        mouse-cursor: pointer;
         clicked => {
             root.clicked();
         }
@@ -2475,7 +2478,7 @@ component DrawerItem inherits Rectangle {
     Text {
         x: 18px;
         text: root.text;
-        color: Theme.text;
+        color: touch.pressed ? Theme.active-text : Theme.text;
         font-size: 15px * Theme.scale;
         vertical-alignment: center;
         height: parent.height;
@@ -3441,6 +3444,16 @@ export component AppWindow inherits Window {
 
     // Burger menu
     in-out property <bool> drawer-open;
+    // Remembered between runs; the right edge of the menu drags it.
+    in-out property <length> drawer-width: 300px;
+    callback drawer-resized();
+    // A drag that ends outside the window never reports its release, so the
+    // width is also kept whenever the menu closes.
+    changed drawer-open => {
+        if (!self.drawer-open) {
+            self.drawer-resized();
+        }
+    }
     in property <string> me-name;
     in property <string> me-phone;
     in property <string> me-initial;
@@ -5347,7 +5360,8 @@ export component AppWindow inherits Window {
     }
     if root.drawer-open: Rectangle {
         x: 0;
-        width: 280px;
+        // A narrow window still gets to show the chat behind the menu.
+        width: min(root.drawer-width, root.width - 200px);
         height: root.height;
         background: Theme.raised;
         drop-shadow-blur: 20px;
@@ -5463,6 +5477,33 @@ export component AppWindow inherits Window {
                     color: Theme.dim;
                     font-size: 12px;
                     vertical-alignment: center;
+                }
+            }
+        }
+
+        // The right edge is a grip: drag it to widen or narrow the menu. The
+        // width is remembered in the settings file (see menus.rs).
+        Rectangle {
+            x: parent.width - 4px;
+            width: 4px;
+            height: parent.height;
+            background: grip.has-hover || grip.pressed ? Theme.accent : transparent;
+            grip := TouchArea {
+                mouse-cursor: col-resize;
+                // Where the pointer was when the drag began, in window
+                // coordinates: the grip itself moves as the menu grows, so a
+                // delta measured inside it would feed back on itself.
+                property <length> grab-x: 0;
+                property <length> grab-width: 0;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.grab-x = self.absolute-position.x + self.mouse-x;
+                        self.grab-width = root.drawer-width;
+                    } else if (event.kind == PointerEventKind.move && self.pressed) {
+                        root.drawer-width = min(480px, max(220px, self.grab-width + (self.absolute-position.x + self.mouse-x) - self.grab-x));
+                    } else if (event.kind == PointerEventKind.up) {
+                        root.drawer-resized();
+                    }
                 }
             }
         }

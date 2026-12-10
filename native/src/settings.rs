@@ -16,6 +16,10 @@ const FILE: &str = "native-settings.json";
 pub const PREFETCH_CHATS: usize = 10;
 /// Matches the first page a chat loads when opened.
 pub const PREFETCH_PAGE: usize = 50;
+/// Default width of the burger menu, and the range its grip allows.
+const DRAWER_WIDTH: f32 = 300.0;
+const DRAWER_MIN: f32 = 220.0;
+const DRAWER_MAX: f32 = 480.0;
 
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
@@ -67,6 +71,9 @@ pub struct Settings {
     /// Player repeat mode: "off", "all", or "one".
     #[serde(rename = "playerRepeat")]
     pub player_repeat: String,
+    /// Width of the burger menu in logical pixels, dragged by its right edge.
+    #[serde(rename = "drawerWidth")]
+    pub drawer_width: f32,
 }
 
 impl Default for Settings {
@@ -86,6 +93,7 @@ impl Default for Settings {
             language: String::new(),
             player_volume: 1.0,
             player_repeat: "off".to_owned(),
+            drawer_width: DRAWER_WIDTH,
         }
     }
 }
@@ -97,6 +105,16 @@ impl Settings {
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default()
+    }
+
+    /// The burger menu's width, kept inside what the grip allows: a settings
+    /// file from another screen or an older build must not break the window.
+    pub fn drawer_width(&self) -> f32 {
+        if self.drawer_width.is_finite() {
+            self.drawer_width.clamp(DRAWER_MIN, DRAWER_MAX)
+        } else {
+            DRAWER_WIDTH
+        }
     }
 
     pub fn save_to(&self, dir: &Path) {
@@ -198,14 +216,15 @@ pub fn wire(window: &AppWindow) {
     window.on_cycle_text_size(cycle_text_size);
     window.on_cycle_language(cycle_language);
     window.set_language_label(language_label(&Settings::load().language).into());
+    window.set_drawer_width(Settings::load().drawer_width());
     apply_look(window);
     // "Экономия памяти" in the burger menu opens the settings on that page.
     window.on_open_saver(|| {
         if let Some(ui) = ui() {
             fill(&ui);
-            ui.set_cache_text(crate::menus::format_size(crate::tg().cache_size()).into());
             ui.set_settings_page("data".into());
             ui.set_settings_open(true);
+            crate::menus::show_cache_size(&ui);
         }
     });
     window.on_saver_toggle(|key| {

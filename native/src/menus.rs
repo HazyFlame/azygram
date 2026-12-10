@@ -41,18 +41,38 @@ pub fn wire(window: &AppWindow) {
     });
     window.on_open_settings(|| {
         if let Some(ui) = ui() {
-            ui.set_cache_text(format_size(tg().cache_size()).into());
             crate::settings::fill(&ui);
             ui.set_settings_page("main".into());
             ui.set_settings_open(true);
+            show_cache_size(&ui);
         }
     });
+    window.on_drawer_resized(|| {
+        let Some(ui) = ui() else { return };
+        let width = ui.get_drawer_width();
+        with_app(|app| {
+            // Only a real change is worth a write.
+            if (app.settings.drawer_width - width).abs() < 1.0 {
+                return;
+            }
+            app.settings.drawer_width = width;
+            app.settings.save();
+        });
+    });
     window.on_clear_cache(|| {
-        tg().clear_cache();
-        if let Some(ui) = ui() {
-            ui.set_cache_text(format_size(tg().cache_size()).into());
-        }
-        toast(tr!("Cache cleared"));
+        let Some(ui) = ui() else { return };
+        let weak = ui.as_weak();
+        // Deleting a folder of files on the UI thread froze the window for as
+        // long as the disk took.
+        run(
+            async { tokio::task::spawn_blocking(|| tg().clear_cache()).await.ok() },
+            move |_| {
+                if let Some(ui) = weak.upgrade() {
+                    show_cache_size(&ui);
+                }
+                toast(tr!("Cache cleared"));
+            },
+        );
     });
     window.on_ask_sign_out(|| {
         confirm(
@@ -154,6 +174,20 @@ fn load_me_photo(id: i64, photo_id: String, window: &AppWindow) {
             );
             ui.set_me_photo(slint::Image::from_rgba8(buffer));
             ui.set_me_has_photo(true);
+        },
+    );
+}
+
+/// Fills the "cache" line of the settings, measuring the folder off the UI
+/// thread: walking it here froze the window for as long as the disk took.
+pub(crate) fn show_cache_size(ui: &AppWindow) {
+    let weak = ui.as_weak();
+    run(
+        async { tokio::task::spawn_blocking(|| tg().cache_size()).await.unwrap_or(0) },
+        move |bytes| {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_cache_text(format_size(bytes).into());
+            }
         },
     );
 }

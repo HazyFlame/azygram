@@ -130,6 +130,25 @@ fn layout_shot() {
         .collect();
     ui.set_messages(ModelRc::new(VecModel::from(messages)));
     ui.set_info_title("Канал".into());
+    // The burger menu, at its default width and dragged wide.
+    ui.set_me_name("Иван Петров".into());
+    ui.set_me_phone("+7 900 123-45-67".into());
+    ui.set_me_initial("И".into());
+    ui.set_version("0.3.4".into());
+    ui.set_drawer_open(true);
+    window.set_size(slint::PhysicalSize::new(1100, 800));
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-drawer.png"));
+    ui.set_drawer_width(460.0);
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-drawer-wide.png"));
+    // A narrow window: the menu must leave room for the chat.
+    window.set_size(slint::PhysicalSize::new(700, 700));
+    ui.show().unwrap();
+    save(&window, 700, 700, &dir.join("shot-drawer-narrow.png"));
+    window.set_size(slint::PhysicalSize::new(1100, 800));
+    ui.set_drawer_width(300.0);
+    ui.set_drawer_open(false);
     // The "@" list over the composer (see mentions.rs).
     let people: Vec<crate::MentionItem> = ["Durov", "Иван Петров", "Мария", "Alex", "Олег", "Настя"]
         .iter()
