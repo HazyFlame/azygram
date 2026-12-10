@@ -116,6 +116,14 @@ export struct MentionItem {
     color: color,
 }
 
+// One pinned message, as the pinned list shows it.
+export struct PinnedItem {
+    id: int,
+    sender: string,
+    text: string,
+    date: string,
+}
+
 // One line of the profile column. `value` may wrap; the label is one line.
 export struct ProfileLine {
     value: string,
@@ -3406,6 +3414,19 @@ export component AppWindow inherits Window {
     // (docked only while the chat beside it keeps 480 px: list 341 + chat + 340)
     property <bool> info-docked: root.width >= 1161px;
 
+    // Pinned messages of the open chat: the bar under the header and the
+    // dropdown list it opens. Kept by Rust (see show_pinned in main.rs).
+    in-out property <int> pinned-count: 0;
+    in property <string> pinned-label;
+    in property <string> pinned-text;
+    // The message the bar jumps to.
+    in property <int> pinned-top-id: 0;
+    in-out property <bool> pinned-list-open: false;
+    in-out property <[PinnedItem]> pinned-items;
+    callback pinned-open();
+    callback pinned-jump(int);
+    callback pinned-unpin(int);
+
     // Context menus
     callback dialog-menu(int, length, length);
     callback message-menu(int, length, length);
@@ -3834,6 +3855,8 @@ export component AppWindow inherits Window {
             }
             if (root.menu-open) {
                 root.menu-open = false;
+            } else if (root.pinned-list-open) {
+                root.pinned-list-open = false;
             } else if (root.send-open) {
                 root.send-cancel();
             } else if (root.viewer-open && root.viewer-video && event.text == " ") {
@@ -3940,9 +3963,10 @@ export component AppWindow inherits Window {
 
         // ---- Left pane: search and chats
         Rectangle {
-            // The chat keeps at least this much room, so a wide list on a
-            // narrow window cannot squeeze it out of existence.
-            width: min(root.list-width, max(240px, root.width - 360px));
+            // Not a min() against root.width: that made a layout binding loop
+            // (the window's size comes from this layout). The grip limits the
+            // drag instead, and the chat pane keeps `min-width: 0`.
+            width: root.list-width;
             background: Theme.raised;
             VerticalLayout {
                 HorizontalLayout {
@@ -4175,7 +4199,8 @@ export component AppWindow inherits Window {
                             self.grab-x = self.absolute-position.x + self.mouse-x;
                             self.grab-width = root.list-width;
                         } else if (event.kind == PointerEventKind.move && self.pressed) {
-                            root.list-width = min(520px, max(260px, self.grab-width + (self.absolute-position.x + self.mouse-x) - self.grab-x));
+                            // Never wider than what leaves the chat 360px.
+                            root.list-width = min(min(520px, root.width - 360px), max(260px, self.grab-width + (self.absolute-position.x + self.mouse-x) - self.grab-x));
                         } else if (event.kind == PointerEventKind.up) {
                             root.list-resized();
                         }
@@ -4339,6 +4364,72 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
+                    }
+                }
+
+                // The pinned bar: the newest pin, a click jumps to it.
+                if root.pinned-count > 0 && !root.select-mode: Rectangle {
+                    height: 40px;
+                    background: Theme.raised;
+                    clip: true;
+                    // Telegram's accent edge on the left.
+                    Rectangle {
+                        x: 0;
+                        width: 3px;
+                        height: parent.height;
+                        background: Theme.accent;
+                    }
+                    // The whole bar jumps to the newest pin. Declared before
+                    // the layout, so the chevron on top of it keeps its click.
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.pinned-jump(root.pinned-top-id);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 6px;
+                        spacing: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: root.pinned-label;
+                                color: Theme.accent;
+                                font-size: 12px * Theme.scale;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: root.pinned-text;
+                                color: Theme.text;
+                                font-size: 13px * Theme.scale;
+                                overflow: elide;
+                            }
+                        }
+                        // Opens the whole list; a single pin has nothing to list.
+                        if root.pinned-count > 1: Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: pin-more-touch.has-hover ? Theme.hover : transparent;
+                            pin-more-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.pinned-open();
+                                }
+                            }
+                            StrokeIcon {
+                                size: 18px;
+                                stroke-width: 2px;
+                                commands: "M6 9l6 6 6-6";
+                            }
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.border;
                     }
                 }
 
@@ -5364,6 +5455,123 @@ export component AppWindow inherits Window {
                         }
                         Rectangle {
                             height: 16px;
+                        }
+                    }
+                }
+            }
+
+            // ---- Pinned messages: the list the pinned bar's chevron opens.
+            // A dropdown under the bar, not a column: it closes on Esc, on the
+            // ✕, and after jumping to a message.
+            if root.pinned-list-open && root.pinned-count > 0: Rectangle {
+                x: 0;
+                // Below the header (52px) and the pinned bar (40px).
+                y: 92px;
+                width: min(parent.width - 24px, 420px);
+                height: min(46px + root.pinned-items.length * 58px, 420px);
+                background: Theme.menu;
+                border-radius: 10px;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000080;
+                clip: true;
+                VerticalLayout {
+                    HorizontalLayout {
+                        height: 46px;
+                        padding-left: 14px;
+                        padding-right: 8px;
+                        spacing: 6px;
+                        Text {
+                            text: root.pinned-label;
+                            color: Theme.text;
+                            font-size: 14px * Theme.scale;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: pin-close-touch.has-hover ? Theme.hover : transparent;
+                            pin-close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.pinned-list-open = false;
+                                }
+                            }
+                            StrokeIcon {
+                                size: 16px;
+                                stroke-width: 2px;
+                                commands: "M6 6l12 12M18 6L6 18";
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                    ListView {
+                        for item in root.pinned-items: Rectangle {
+                            height: 58px;
+                            // Room for the ✕ on the right, so the text does not
+                            // jump when it appears on hover.
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 36px;
+                                spacing: 8px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: item.sender;
+                                        color: Theme.accent;
+                                        font-size: 13px * Theme.scale;
+                                        font-weight: 600;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: item.text;
+                                        color: Theme.text;
+                                        font-size: 13px * Theme.scale;
+                                        overflow: elide;
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: item.date;
+                                        color: Theme.dim;
+                                        font-size: 11px * Theme.scale;
+                                    }
+                                }
+                            }
+                            pin-row-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.pinned-list-open = false;
+                                    root.pinned-jump(item.id);
+                                }
+                            }
+                            // Above the row's own TouchArea: drawn later wins.
+                            if pin-row-touch.has-hover: Rectangle {
+                                x: parent.width - 34px;
+                                y: 16px;
+                                width: 26px;
+                                height: 26px;
+                                border-radius: 13px;
+                                background: pin-x-touch.has-hover ? Theme.input : transparent;
+                                pin-x-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.pinned-unpin(item.id);
+                                    }
+                                }
+                                StrokeIcon {
+                                    size: 13px;
+                                    stroke-width: 2px;
+                                    commands: "M6 6l12 12M18 6L6 18";
+                                }
+                            }
                         }
                     }
                 }

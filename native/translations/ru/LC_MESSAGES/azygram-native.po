@@ -1513,6 +1513,18 @@ msgstr[0] "{n} комментарий"
 msgstr[1] "{n} комментария"
 msgstr[2] "{n} комментариев"
 
+msgid "Pinned message"
+msgstr "Закреплённое сообщение"
+
+msgid "Pinned messages"
+msgstr "Закреплённые сообщения"
+
+msgid "{n} pinned message"
+msgid_plural "{n} pinned messages"
+msgstr[0] "{n} закреплённое сообщение"
+msgstr[1] "{n} закреплённых сообщения"
+msgstr[2] "{n} закреплённых сообщений"
+
 msgid "Incoming call"
 msgstr "Входящий звонок"
 

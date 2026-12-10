@@ -29,6 +29,7 @@ mod replies;
 mod notify;
 mod passcode;
 mod phone;
+mod pinned;
 mod profile;
 mod proxy;
 mod reactions;
@@ -154,6 +155,10 @@ struct App {
     dialogs_epoch: u64,
     /// Quotes of replies to messages that are not loaded.
     replies: replies::Replies,
+    /// The open chat's pinned messages, newest first (≤ 100 light rows).
+    pinned: Vec<chats::PinnedMessage>,
+    /// More pins exist than were fetched for the bar.
+    pinned_more: bool,
 }
 
 thread_local! {
@@ -291,6 +296,8 @@ fn main() {
             selected: Vec::new(),
             search: search::State::new(&ui),
             replies: replies::Replies::default(),
+            pinned: Vec::new(),
+            pinned_more: false,
             dialogs_epoch: 0,
         })
     });
@@ -388,6 +395,7 @@ fn main() {
     audio::wire(&ui);
     reactions::wire(&ui);
     mentions::wire(&ui);
+    pinned::wire(&ui);
     select::wire(&ui);
     proxy::wire(&ui);
     folders::wire(&ui);
@@ -878,6 +886,8 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
             app.search.reset(&ui);
             ui.set_bar_mode(SharedString::new());
             ui.set_selecting_id(-1);
+            // The previous chat's pins go with it.
+            pinned::clear(&ui);
             let (title, saved) = app
                 .dialog(peer)
                 .map(|d| (format::dialog_title(d), d.kind == "saved"))
@@ -906,10 +916,13 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
         }
         app.allowed = reactions::Allowed::Unknown;
         app.refresh_dialogs();
+        app.pinned.clear();
+        app.pinned_more = false;
         app.generation
     }) else {
         return;
     };
+    pinned::load(peer, generation, pinned::BAR_LIMIT);
     reactions::load_allowed(peer, generation);
     profile::chat_changed();
     tg().ui.set_active_chat(Some(peer));
@@ -1597,6 +1610,13 @@ impl App {
                         self.set_reactions(id, reactions);
                     }
                 }
+                // Pinned somewhere else (this or another device): refetch, so
+                // the bar and its list follow.
+                UiEvent::Pinned { peer_id } => {
+                    if self.chat == Some(peer_id) {
+                        pinned::load(peer_id, self.generation, pinned::BAR_LIMIT);
+                    }
+                }
                 UiEvent::Presence { peer_id, presence } => {
                     if let Some(dialog) = self.dialogs.iter_mut().find(|d| d.id == peer_id) {
                         dialog.presence = Some(presence);
@@ -1613,7 +1633,6 @@ impl App {
                         ui.set_online(online);
                     }
                 }
-                _ => {}
             }
         }
         self.sort_dialogs();

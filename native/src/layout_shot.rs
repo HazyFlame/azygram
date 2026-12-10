@@ -156,13 +156,39 @@ fn layout_shot() {
     ui.set_list_width(500.0);
     ui.show().unwrap();
     save(&window, 1100, 800, &dir.join("shot-list-wide.png"));
-    // A narrow window: the chat must keep its room.
+    // A narrow window with the list at a width that still leaves room.
+    ui.set_list_width(300.0);
     window.set_size(slint::PhysicalSize::new(700, 700));
     ui.show().unwrap();
     save(&window, 700, 700, &dir.join("shot-list-narrow.png"));
     window.set_size(slint::PhysicalSize::new(1100, 800));
     ui.set_list_width(340.0);
     ui.show().unwrap();
+    // The pinned bar under the header, and the list its chevron opens.
+    let pinned: Vec<crate::PinnedItem> = [
+        ("Иван Петров", "Встречаемся в 18:00 у входа, не опаздывайте пожалуйста", "12:34"),
+        ("Мария", "Спасибо! Я взяла билеты на поезд, скину позже PDF-файл", "11:02"),
+        ("Alex", "Ссылка на документ: https://example.com/a/very/long/link/that/never/ends", "09:15"),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (sender, text, date))| crate::PinnedItem {
+        id: 10 + i as i32,
+        sender: (*sender).into(),
+        text: (*text).into(),
+        date: (*date).into(),
+    })
+    .collect();
+    ui.set_pinned_count(3);
+    ui.set_pinned_label("3 закреплённых сообщения".into());
+    ui.set_pinned_text("Встречаемся в 18:00 у входа, не опаздывайте пожалуйста".into());
+    ui.set_pinned_top_id(10);
+    ui.set_pinned_items(ModelRc::new(VecModel::from(pinned)));
+    save(&window, 1100, 800, &dir.join("shot-pinned-bar.png"));
+    ui.set_pinned_list_open(true);
+    save(&window, 1100, 800, &dir.join("shot-pinned-list.png"));
+    ui.set_pinned_list_open(false);
+    ui.set_pinned_count(0);
     // The "@" list over the composer (see mentions.rs).
     let people: Vec<crate::MentionItem> = ["Durov", "Иван Петров", "Мария", "Alex", "Олег", "Настя"]
         .iter()

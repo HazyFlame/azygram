@@ -136,6 +136,59 @@ pub async fn history(
     Ok(rows)
 }
 
+/// A pinned message, light enough to keep a hundred of them in memory: no
+/// entities, no files, just what the list shows.
+#[derive(Serialize)]
+pub struct PinnedMessage {
+    pub id: i32,
+    /// Who wrote it, as the bubble's sender line shows it.
+    pub sender: String,
+    /// The first line of the text, cut short; empty for a photo or a file.
+    pub text: String,
+    /// "text", "photo", "video", "document"… (see the client's kind labels).
+    pub kind: String,
+    pub date: i64,
+    pub outgoing: bool,
+}
+
+/// The chat's pinned messages, newest first.
+pub async fn pinned(tg: &Telegram, peer_id: i64, limit: usize) -> Result<Vec<PinnedMessage>, UiError> {
+    let handles = tg.handles().await?;
+    let peer = resolve_peer(&handles, peer_id).await?;
+    let limit = limit.clamp(1, MAX_HISTORY_PAGE);
+    let mut iter = handles
+        .client
+        .search_messages(peer)
+        .filter(tl::enums::MessagesFilter::InputMessagesFilterPinned)
+        .limit(limit);
+    let mut rows = Vec::with_capacity(limit);
+    while let Some(message) = iter.next().await? {
+        let row = message_row(&message, peer_id);
+        rows.push(PinnedMessage {
+            id: row.id,
+            sender: row.sender_name,
+            text: snippet(&row.text),
+            kind: row.kind,
+            date: row.date,
+            outgoing: row.outgoing,
+        });
+    }
+    Ok(rows)
+}
+
+/// The first line that has something in it, cut at 300 characters so one
+/// long post cannot fill the pinned list.
+fn snippet(text: &str) -> String {
+    let line = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+    if line.chars().count() > 300 {
+        let mut cut: String = line.chars().take(300).collect();
+        cut.push('…');
+        cut
+    } else {
+        line.to_owned()
+    }
+}
+
 /// One page of a chat's shared media of one kind ("media" = photos and
 /// videos, "file", "link", "voice", "audio"), newest first, older than
 /// `before_id`. Not cached: the profile panel asks for it on demand.
