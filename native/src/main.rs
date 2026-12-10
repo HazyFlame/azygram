@@ -22,6 +22,7 @@ mod format;
 mod i18n;
 mod links;
 mod menus;
+mod mentions;
 mod messages;
 mod pictures;
 mod replies;
@@ -386,6 +387,7 @@ fn main() {
     });
     audio::wire(&ui);
     reactions::wire(&ui);
+    mentions::wire(&ui);
     select::wire(&ui);
     proxy::wire(&ui);
     folders::wire(&ui);

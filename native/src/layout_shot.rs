@@ -130,6 +130,29 @@ fn layout_shot() {
         .collect();
     ui.set_messages(ModelRc::new(VecModel::from(messages)));
     ui.set_info_title("Канал".into());
+    // The "@" list over the composer (see mentions.rs).
+    let people: Vec<crate::MentionItem> = ["Durov", "Иван Петров", "Мария", "Alex", "Олег", "Настя"]
+        .iter()
+        .enumerate()
+        .map(|(i, name)| crate::MentionItem {
+            title: (*name).into(),
+            username: format!("user{i}").into(),
+            initial: name.chars().next().unwrap_or('?').to_string().into(),
+            color: crate::format::avatar_color(i as i64),
+        })
+        .collect();
+    ui.set_mention_items(ModelRc::new(VecModel::from(people)));
+    ui.set_mention_index(1);
+    ui.set_mention_open(true);
+    window.set_size(slint::PhysicalSize::new(1100, 800));
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-mention.png"));
+    ui.set_mention_open(false);
+    // One bubble turned into selectable text ("Select Text" in its menu).
+    ui.set_selecting_id(3);
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-select.png"));
+    ui.set_selecting_id(-1);
     for (width, height) in [(1690u32, 900u32), (1352, 800), (1170, 800), (1100, 800), (900, 700)] {
         window.set_size(slint::PhysicalSize::new(width, height));
         ui.show().unwrap();

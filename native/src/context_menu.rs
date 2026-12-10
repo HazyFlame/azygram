@@ -119,6 +119,14 @@ pub fn wire(ui: &AppWindow) {
             items.push(entry("copy-image", &tr!("Copy Image"), COPY));
         }
         if !m.text.is_empty() {
+            // A range picked in "Select Text" comes first: it is what the
+            // user is looking at right now.
+            if let Some(ui) = crate::ui()
+                && ui.get_selecting_id() == id
+                && ui.get_sel_anchor() != ui.get_sel_cursor()
+            {
+                items.push(entry("copy-selection", &tr!("Copy"), COPY));
+            }
             items.push(entry("copy", &tr!("Copy Text"), COPY));
             items.push(entry("select", &tr!("Select Text"), SELECT));
         }

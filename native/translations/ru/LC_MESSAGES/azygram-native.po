@@ -1567,6 +1567,9 @@ msgstr "Ответить"
 msgid "Copy Image"
 msgstr "Копировать картинку"
 
+msgid "Copy"
+msgstr "Копировать"
+
 msgid "Copy Text"
 msgstr "Копировать текст"
 

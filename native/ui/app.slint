@@ -107,6 +107,15 @@ export struct ContactItem {
     has-photo: bool,
 }
 
+// One person in the "@" list above the composer.
+export struct MentionItem {
+    title: string,
+    // Without the leading "@".
+    username: string,
+    initial: string,
+    color: color,
+}
+
 // One line of the profile column. `value` may wrap; the label is one line.
 export struct ProfileLine {
     value: string,
@@ -1441,6 +1450,9 @@ component MessageView inherits VerticalLayout {
     // TextInput per bubble made rows several times costlier to create while
     // scrolling (stalls up to 165 ms, against ~20 ms with Text).
     in property <bool> selecting;
+    // The range picked inside the selectable text, in bytes of `m.text`:
+    // the window's "Copy" takes just it.
+    callback select-range(int, int);
     // A left click on another bubble ends the selection mode.
     callback stop-select();
     callback want-picture(int);
@@ -1727,6 +1739,22 @@ component MessageView inherits VerticalLayout {
                         init => {
                             self.focus();
                         }
+                        // The window copies the range, so it has to know it.
+                        changed cursor-position-byte-offset => {
+                            root.select-range(self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                        }
+                        changed anchor-position-byte-offset => {
+                            root.select-range(self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                        }
+                        // Esc drops the selection: the window's shortcut scope
+                        // never sees the keys while this field has the focus.
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                root.stop-select();
+                                return accept;
+                            }
+                            reject
+                        }
                     }
                     if !root.selecting && !root.m.linked: Text {
                         text: root.m.text;
@@ -1764,6 +1792,22 @@ component MessageView inherits VerticalLayout {
                     selection-foreground-color: white;
                     init => {
                         self.focus();
+                    }
+                    // The window copies the range, so it has to know it.
+                    changed cursor-position-byte-offset => {
+                        root.select-range(self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                    }
+                    changed anchor-position-byte-offset => {
+                        root.select-range(self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                    }
+                    // Esc drops the selection: the window's shortcut scope
+                    // never sees the keys while this field has the focus.
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            root.stop-select();
+                            return accept;
+                        }
+                        reject
                     }
                 }
                 if !bubble.inline && root.m.text != "" && !root.selecting && !root.m.linked: Text {
@@ -3303,6 +3347,9 @@ export component AppWindow inherits Window {
     callback join-chat();
     // The one message whose text is selectable right now (see MessageView).
     in-out property <int> selecting-id: -1;
+    // The range picked inside it, in bytes of that message's text.
+    in-out property <int> sel-anchor: 0;
+    in-out property <int> sel-cursor: 0;
     in property <bool> chat-muted;
     callback toggle-mute();
 
@@ -3315,6 +3362,17 @@ export component AppWindow inherits Window {
     // Unsent text of the open chat; Rust keeps it per chat
     in-out property <string> composer-text <=> composer.text;
     callback composer-changed(string);
+
+    // The "@" list above the composer: members of the open chat who have a
+    // public username (see mentions.rs). Only six fit, so Rust sends six.
+    in-out property <bool> mention-open: false;
+    in-out property <[MentionItem]> mention-items;
+    in-out property <int> mention-index: 0;
+    // The composer's text and cursor, to find the "@word" being typed.
+    callback mention-update(string, int);
+    callback mention-move(int);
+    callback mention-pick(int);
+    callback mention-close();
 
     // Contacts window
     in-out property <bool> contacts-open;
@@ -3470,6 +3528,13 @@ export component AppWindow inherits Window {
     // Rust clears the composer after a send; on failure the text comes back.
     public function set-composer(text: string) {
         composer.text = text;
+    }
+    // Same, with the cursor placed at a byte offset: a picked "@name"
+    // replaces what was typed and the caret goes after the space.
+    public function set-composer-at(text: string, at: int) {
+        composer.text = text;
+        composer.set-selection-offsets(at, at);
+        composer.focus();
     }
     // To the end of the estimated content. The ListView estimates the total
     // height from the rows it has measured, so the estimate settles over a
@@ -3741,6 +3806,11 @@ export component AppWindow inherits Window {
             // Up in an empty field edits the last own text message.
             if (event.text == Key.UpArrow && root.chat-open && root.chat-can-post && root.bar-mode == "" && !root.select-mode && composer.has-focus && composer.text == "") {
                 root.edit-last();
+                return accept;
+            }
+            // Esc closes the "@" list before it peels anything else.
+            if (event.text == Key.Escape && root.mention-open) {
+                root.mention-close();
                 return accept;
             }
             if (event.text != Key.Escape) {
@@ -4684,8 +4754,14 @@ export component AppWindow inherits Window {
                                         root.smooth-scroll(dy);
                                     }
                                     selecting: root.selecting-id == m.id;
+                                    select-range(anchor, cursor) => {
+                                        root.sel-anchor = anchor;
+                                        root.sel-cursor = cursor;
+                                    }
                                     stop-select => {
                                         root.selecting-id = -1;
+                                        root.sel-anchor = 0;
+                                        root.sel-cursor = 0;
                                     }
                                     want-picture(id) => {
                                         root.want-picture(id);
@@ -4921,6 +4997,26 @@ export component AppWindow inherits Window {
                                 width: parent.width - 28px;
                                 height: parent.height - 20px;
                                 capture-key-pressed(event) => {
+                                    // The "@" list takes the arrows, Enter and
+                                    // Tab while it is open.
+                                    if (root.mention-open) {
+                                        if (event.text == Key.Escape) {
+                                            root.mention-close();
+                                            return accept;
+                                        }
+                                        if (event.text == Key.DownArrow) {
+                                            root.mention-move(1);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.UpArrow) {
+                                            root.mention-move(-1);
+                                            return accept;
+                                        }
+                                        if (event.text == Key.Return || event.text == Key.Tab) {
+                                            root.mention-pick(root.mention-index);
+                                            return accept;
+                                        }
+                                    }
                                     if (event.text == Key.Return && !event.modifiers.shift) {
                                         root.send-text(composer.text);
                                         return accept;
@@ -4936,6 +5032,12 @@ export component AppWindow inherits Window {
                                     selection-background-color: #4a7bb7;
                                     changed text => {
                                         root.composer-changed(self.text);
+                                        root.mention-update(self.text, self.cursor-position-byte-offset);
+                                    }
+                                    // Typing "@" and moving inside the word both
+                                    // change which people fit.
+                                    changed cursor-position-byte-offset => {
+                                        root.mention-update(self.text, self.cursor-position-byte-offset);
                                     }
                                 }
                             }
@@ -4962,6 +5064,62 @@ export component AppWindow inherits Window {
                                     size: 20px;
                                     tint: Theme.accent-text;
                                     commands: "M3 20.5v-7l10-1.5-10-1.5v-7L22 12 3 20.5z";
+                                }
+                            }
+                        }
+                    }
+
+                    // The "@" list: drawn over the chat above the input. Only
+                    // six rows, so it never needs scrolling.
+                    if root.mention-open && root.mention-items.length > 0: Rectangle {
+                        x: parent.side;
+                        y: -self.height - 6px;
+                        width: min(parent.width - 2 * parent.side, 340px);
+                        height: 42px * root.mention-items.length + 8px;
+                        background: Theme.raised;
+                        border-radius: 10px;
+                        drop-shadow-blur: 24px;
+                        drop-shadow-color: #00000080;
+                        // The picked row must not spill past the rounded corners.
+                        clip: true;
+                        VerticalLayout {
+                            padding: 4px;
+                            for item[index] in root.mention-items: Rectangle {
+                                height: 42px;
+                                border-radius: 6px;
+                                background: index == root.mention-index ? Theme.hover : transparent;
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 10px;
+                                    spacing: 10px;
+                                    Avatar {
+                                        size: 28px;
+                                        initial: item.initial;
+                                        tint: item.color;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        spacing: 1px;
+                                        Text {
+                                            text: item.title;
+                                            color: Theme.text;
+                                            font-size: 14px;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: "@" + item.username;
+                                            color: Theme.dim;
+                                            font-size: 12px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.mention-pick(index);
+                                    }
                                 }
                             }
                         }

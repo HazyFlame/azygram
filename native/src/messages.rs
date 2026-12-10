@@ -34,6 +34,18 @@ pub(crate) fn message_action(id: i32, name: SharedString) {
     };
     match name.as_str() {
         "reply" => start_reply(&row),
+        // Just the range picked in the selectable text (see MessageView).
+        "copy-selection" => {
+            let Some(ui) = ui() else { return };
+            let anchor = ui.get_sel_anchor().max(0) as usize;
+            let cursor = ui.get_sel_cursor().max(0) as usize;
+            let start = boundary(&row.text, anchor.min(cursor));
+            let end = boundary(&row.text, anchor.max(cursor));
+            if start < end {
+                ui.invoke_copy_text(row.text[start..end].into());
+                crate::menus::toast(tr!("Text copied"));
+            }
+        }
         "copy" => {
             if let Some(ui) = ui() {
                 ui.invoke_copy_text(row.text.as_str().into());
@@ -44,6 +56,8 @@ pub(crate) fn message_action(id: i32, name: SharedString) {
         "select" => {
             if let Some(ui) = ui() {
                 ui.set_selecting_id(row.id);
+                ui.set_sel_anchor(0);
+                ui.set_sel_cursor(0);
             }
         }
         "edit" => start_edit(&row),
@@ -68,6 +82,16 @@ pub(crate) fn message_action(id: i32, name: SharedString) {
         }
         _ => {}
     }
+}
+
+/// Clamps a byte offset into `text` down to a character boundary: the
+/// selectable text reports bytes, and a slice must not split a character.
+fn boundary(text: &str, at: usize) -> usize {
+    let mut at = at.min(text.len());
+    while !text.is_char_boundary(at) {
+        at -= 1;
+    }
+    at
 }
 
 fn first_line(row: &MessageRow) -> String {
@@ -409,5 +433,14 @@ mod tests {
     fn unknown_kinds_and_overflow_are_safe() {
         assert_eq!(to_markup("abc", &[entity("url", 0, 3)]), "abc");
         assert_eq!(to_markup("abc", &[entity("bold", 1, 50)]), "a**bc**");
+    }
+
+    #[test]
+    fn copy_range_stops_on_character_boundaries() {
+        // "привет": two bytes a letter, so 1 is inside "п".
+        assert_eq!(boundary("привет", 1), 0);
+        assert_eq!(boundary("привет", 3), 2);
+        assert_eq!(boundary("привет", 99), 12);
+        assert_eq!(&"привет"[boundary("привет", 2)..boundary("привет", 6)], "ри");
     }
 }

@@ -332,6 +332,48 @@ pub async fn contacts(tg: &Telegram) -> Result<Vec<Contact>, UiError> {
     Ok(list)
 }
 
+/// A person the composer can offer after "@": a name and a public username.
+pub struct Member {
+    /// Also the ID of the private chat with them, for the avatar colour.
+    pub id: i64,
+    pub title: String,
+    pub username: String,
+}
+
+/// Members of a group or channel who have a public @username, for the "@"
+/// list above the composer. Telegram lists them in no useful order and only
+/// a page at a time, so the caller says how many it wants; a private chat
+/// gives nothing.
+pub async fn members(tg: &Telegram, peer_id: i64, limit: usize) -> Result<Vec<Member>, UiError> {
+    use grammers_client::peer::Role;
+
+    let handles = tg.handles().await?;
+    let peer = resolve_peer(&handles, peer_id).await?;
+    let mut participants = handles.client.iter_participants(peer);
+    let mut out = Vec::new();
+    while out.len() < limit {
+        let Some(participant) = participants.next().await.map_err(UiError::internal)? else {
+            break;
+        };
+        // Telegram keeps the people who left or were banned in the list.
+        if matches!(participant.role, Role::Banned(_) | Role::Left(_)) {
+            continue;
+        }
+        let user = &participant.user;
+        if user.is_self() || user.deleted() {
+            continue;
+        }
+        // Without a username there is nothing to put in the text.
+        let Some(username) = user.username() else { continue };
+        out.push(Member {
+            id: chats::dialog_id(user.id()),
+            title: user.full_name(),
+            username: username.to_owned(),
+        });
+    }
+    Ok(out)
+}
+
 /// Largest file sent from the window in one go. The bytes pass through
 /// memory once, so this bounds the peak; Telegram itself allows 2 GB.
 const MAX_SEND_BYTES: usize = 512 * 1024 * 1024;
