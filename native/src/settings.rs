@@ -20,6 +20,10 @@ pub const PREFETCH_PAGE: usize = 50;
 const DRAWER_WIDTH: f32 = 300.0;
 const DRAWER_MIN: f32 = 220.0;
 const DRAWER_MAX: f32 = 480.0;
+/// The chat list column: default and the range its divider allows.
+const LIST_WIDTH: f32 = 340.0;
+const LIST_MIN: f32 = 260.0;
+const LIST_MAX: f32 = 520.0;
 
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
@@ -74,6 +78,9 @@ pub struct Settings {
     /// Width of the burger menu in logical pixels, dragged by its right edge.
     #[serde(rename = "drawerWidth")]
     pub drawer_width: f32,
+    /// Width of the chat list column, dragged by the divider.
+    #[serde(rename = "listWidth")]
+    pub list_width: f32,
 }
 
 impl Default for Settings {
@@ -94,6 +101,7 @@ impl Default for Settings {
             player_volume: 1.0,
             player_repeat: "off".to_owned(),
             drawer_width: DRAWER_WIDTH,
+            list_width: LIST_WIDTH,
         }
     }
 }
@@ -114,6 +122,15 @@ impl Settings {
             self.drawer_width.clamp(DRAWER_MIN, DRAWER_MAX)
         } else {
             DRAWER_WIDTH
+        }
+    }
+
+    /// The chat list's width, clamped the same way.
+    pub fn list_width(&self) -> f32 {
+        if self.list_width.is_finite() {
+            self.list_width.clamp(LIST_MIN, LIST_MAX)
+        } else {
+            LIST_WIDTH
         }
     }
 
@@ -217,6 +234,7 @@ pub fn wire(window: &AppWindow) {
     window.on_cycle_language(cycle_language);
     window.set_language_label(language_label(&Settings::load().language).into());
     window.set_drawer_width(Settings::load().drawer_width());
+    window.set_list_width(Settings::load().list_width());
     apply_look(window);
     // "Экономия памяти" in the burger menu opens the settings on that page.
     window.on_open_saver(|| {

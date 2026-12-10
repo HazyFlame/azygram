@@ -149,6 +149,20 @@ fn layout_shot() {
     window.set_size(slint::PhysicalSize::new(1100, 800));
     ui.set_drawer_width(300.0);
     ui.set_drawer_open(false);
+    // The chat list column, at its default width and dragged wide.
+    ui.set_list_width(340.0);
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-list.png"));
+    ui.set_list_width(500.0);
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-list-wide.png"));
+    // A narrow window: the chat must keep its room.
+    window.set_size(slint::PhysicalSize::new(700, 700));
+    ui.show().unwrap();
+    save(&window, 700, 700, &dir.join("shot-list-narrow.png"));
+    window.set_size(slint::PhysicalSize::new(1100, 800));
+    ui.set_list_width(340.0);
+    ui.show().unwrap();
     // The "@" list over the composer (see mentions.rs).
     let people: Vec<crate::MentionItem> = ["Durov", "Иван Петров", "Мария", "Alex", "Олег", "Настя"]
         .iter()

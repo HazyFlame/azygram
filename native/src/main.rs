@@ -858,6 +858,8 @@ fn comments_text(comments: i32) -> String {
 }
 
 fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
+    // With AZYGRAM_TIMING set, a click on a chat row reports what it costs.
+    let opened = std::time::Instant::now();
     let Some(generation) = with_app(|app| {
         app.chat = Some(peer);
         app.generation += 1;
@@ -912,6 +914,7 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
     profile::chat_changed();
     tg().ui.set_active_chat(Some(peer));
     request_avatar(peer);
+    azygram_core::timing::mark("chat: empty pane, header and list", opened);
 
     // Member counts for groups and channels come with the full profile.
     let kind = with_app(|app| app.dialog(peer).map(|d| d.kind.clone())).flatten();
@@ -947,6 +950,7 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
                     app.set_messages(rows);
                 }
             });
+            azygram_core::timing::mark("chat: cached history shown", opened);
             run(
                 async move { chats::history(tg(), peer, None, HISTORY_PAGE).await },
                 move |fresh| {
@@ -967,6 +971,7 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
                             ui.set_history_loading(false);
                         }
                     });
+                    azygram_core::timing::mark("chat: history from the network", opened);
                 },
             );
         },

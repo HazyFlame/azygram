@@ -12,6 +12,7 @@ use azygram_core::tg::Me;
 use azygram_core::tr;
 use slint::ComponentHandle;
 
+use crate::settings::Settings;
 use crate::{AppWindow, format, open_chat, run, show_state, tg, ui, with_app};
 
 const TOAST_FOR: Duration = Duration::from_millis(2500);
@@ -49,15 +50,11 @@ pub fn wire(window: &AppWindow) {
     });
     window.on_drawer_resized(|| {
         let Some(ui) = ui() else { return };
-        let width = ui.get_drawer_width();
-        with_app(|app| {
-            // Only a real change is worth a write.
-            if (app.settings.drawer_width - width).abs() < 1.0 {
-                return;
-            }
-            app.settings.drawer_width = width;
-            app.settings.save();
-        });
+        remember_width(ui.get_drawer_width(), |s| s.drawer_width, |s, w| s.drawer_width = w);
+    });
+    window.on_list_resized(|| {
+        let Some(ui) = ui() else { return };
+        remember_width(ui.get_list_width(), |s| s.list_width, |s, w| s.list_width = w);
     });
     window.on_clear_cache(|| {
         let Some(ui) = ui() else { return };
@@ -190,6 +187,18 @@ pub(crate) fn show_cache_size(ui: &AppWindow) {
             }
         },
     );
+}
+
+/// Stores a width the user dragged, writing the file only when it really
+/// changed (a click on the grip reports a release too).
+fn remember_width(now: f32, get: impl Fn(&Settings) -> f32, set: impl Fn(&mut Settings, f32)) {
+    with_app(|app| {
+        if (get(&app.settings) - now).abs() < 1.0 {
+            return;
+        }
+        set(&mut app.settings, now);
+        app.settings.save();
+    });
 }
 
 /// "12.3 MB", "512 KB".

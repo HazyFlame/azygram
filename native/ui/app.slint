@@ -3454,6 +3454,9 @@ export component AppWindow inherits Window {
             self.drawer-resized();
         }
     }
+    // The chat list column: dragged by the divider between it and the chat.
+    in-out property <length> list-width: 340px;
+    callback list-resized();
     in property <string> me-name;
     in property <string> me-phone;
     in property <string> me-initial;
@@ -3937,7 +3940,9 @@ export component AppWindow inherits Window {
 
         // ---- Left pane: search and chats
         Rectangle {
-            width: 340px;
+            // The chat keeps at least this much room, so a wide list on a
+            // narrow window cannot squeeze it out of existence.
+            width: min(root.list-width, max(240px, root.width - 360px));
             background: Theme.raised;
             VerticalLayout {
                 HorizontalLayout {
@@ -4149,6 +4154,32 @@ export component AppWindow inherits Window {
                     }
                     }
                 }
+                }
+            }
+
+            // The divider is the grip: drag it to resize the chat list. The
+            // width is remembered in the settings file (see menus.rs).
+            Rectangle {
+                x: parent.width - 5px;
+                width: 5px;
+                height: parent.height;
+                background: list-grip.has-hover || list-grip.pressed ? Theme.accent : transparent;
+                list-grip := TouchArea {
+                    mouse-cursor: col-resize;
+                    // In window coordinates: the grip moves with the list, so
+                    // a delta measured inside it would feed back on itself.
+                    property <length> grab-x: 0;
+                    property <length> grab-width: 0;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            self.grab-x = self.absolute-position.x + self.mouse-x;
+                            self.grab-width = root.list-width;
+                        } else if (event.kind == PointerEventKind.move && self.pressed) {
+                            root.list-width = min(520px, max(260px, self.grab-width + (self.absolute-position.x + self.mouse-x) - self.grab-x));
+                        } else if (event.kind == PointerEventKind.up) {
+                            root.list-resized();
+                        }
+                    }
                 }
             }
         }
