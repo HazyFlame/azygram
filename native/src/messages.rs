@@ -5,7 +5,9 @@ use azygram_core::actions;
 use azygram_core::chats;
 use azygram_core::store::chats::{Entity, MessageRow};
 use azygram_core::{tr, trn};
-use slint::{ModelRc, SharedString, VecModel};
+use std::time::Duration;
+
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::{App, AppWindow, DialogItem, format, run, tg, ui, with_app};
 
@@ -22,6 +24,41 @@ pub(crate) enum Compose {
 pub fn wire(ui: &AppWindow) {
     ui.on_bar_cancel(cancel_compose);
     ui.on_send_text(send_text);
+    // A drag that started in rich text (links): the bubble's StyledText has
+    // no selection, so arm its text field and replay the press inside it —
+    // release the bubble's grab, press at the drag's start point, then move
+    // to where the pointer is now. The real pointer is still down, so the
+    // following moves extend the field's selection as usual. A plain click
+    // never gets here, so links keep opening.
+    let weak = ui.as_weak();
+    ui.on_drag_arm(move |id, press_x, press_y, cur_x, cur_y| {
+        let Some(ui) = weak.upgrade() else { return };
+        ui.set_armed_id(id);
+        ui.set_selecting_id(id);
+        ui.set_sel_anchor(0);
+        ui.set_sel_cursor(0);
+        let weak = weak.clone();
+        // A frame or two later: the field the window just asked for has to
+        // exist (and have a layout) before the replayed press can land in
+        // it. The pointer is still down and dragging in the meantime, and
+        // the replay starts the selection at the press point regardless.
+        slint::Timer::single_shot(Duration::from_millis(32), move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let window = ui.window();
+            let at = |x: f32, y: f32| slint::platform::WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(x, y),
+            };
+            window.dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: slint::LogicalPosition::new(cur_x, cur_y),
+                button: slint::platform::PointerEventButton::Left,
+            });
+            window.dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                position: slint::LogicalPosition::new(press_x, press_y),
+                button: slint::platform::PointerEventButton::Left,
+            });
+            window.dispatch_event(at(cur_x, cur_y));
+        });
+    });
     ui.on_forward_filter(|text| {
         with_app(|app| app.fill_forward(&text.to_lowercase()));
     });

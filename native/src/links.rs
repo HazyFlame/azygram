@@ -22,6 +22,7 @@ pub struct Link {
 pub fn wire(ui: &crate::AppWindow) {
     ui.on_open_link(|target| open(target.as_str()));
     ui.on_open_reply(crate::replies::open);
+    ui.on_copy_code(copy_code);
 }
 
 /// The kinds of entities drawn as links.
@@ -126,6 +127,26 @@ pub fn links(m: &MessageRow) -> Vec<Link> {
         }
     }
     out
+}
+
+/// A click on a bubble holding monospace: copies the span, as in Telegram
+/// Desktop. Several spans go together, separated by a blank line.
+pub fn copy_code(id: i32) {
+    let Some(Some(row)) = with_app(|app| app.messages.iter().find(|m| m.id == id).cloned()) else { return };
+    let spans: Vec<String> = row
+        .entities
+        .iter()
+        .filter(|e| matches!(e.kind.as_str(), "code" | "pre"))
+        .filter_map(|e| byte_range(&row.text, e.offset, e.length))
+        .map(|(start, end)| row.text[start..end].trim_end_matches('\n').to_owned())
+        .collect();
+    if spans.is_empty() {
+        return;
+    }
+    if let Some(ui) = ui() {
+        ui.invoke_copy_text(spans.join("\n\n").into());
+    }
+    crate::menus::toast(tr!("Code copied"));
 }
 
 /// "Копировать ссылку" (`link-N` is the N-th link of the menu).

@@ -82,6 +82,7 @@ fn layout_shot() {
             tail: true,
             media: if i == 5 { "Фото".into() } else { "".into() },
             linked: i == 1,
+            has_code: i == 1,
             buttons: if i == 2 {
                 let key = |text: &str, link: bool, row: i32, col: i32| crate::KeyButton { text: text.into(), link, row, col };
                 ModelRc::new(VecModel::from(vec![
@@ -291,6 +292,105 @@ fn layout_shot() {
     ui.set_armed_id(-1);
     ui.set_sel_anchor(0);
     ui.set_sel_cursor(0);
+    // Dragging in rich text (the bubble with links, id 1) selects just the
+    // same: resting does not arm it (links stay clickable), a real drag
+    // does, and Rust replays the press inside the armed field.
+    crate::messages::wire(&ui);
+    let opened: Rc<std::cell::RefCell<Vec<String>>> = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let opened_into = opened.clone();
+    ui.on_open_link(move |link| opened_into.borrow_mut().push(link.to_string()));
+    let copied: Rc<std::cell::RefCell<Vec<i32>>> = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let copied_into = copied.clone();
+    ui.on_copy_code(move |id| copied_into.borrow_mut().push(id));
+    let pressed = |x: f32, y: f32| slint::platform::WindowEvent::PointerPressed {
+        position: slint::LogicalPosition::new(x, y),
+        button: slint::platform::PointerEventButton::Left,
+    };
+    let moved = |x: f32, y: f32| slint::platform::WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(x, y),
+    };
+    let released = |x: f32, y: f32| slint::platform::WindowEvent::PointerReleased {
+        position: slint::LogicalPosition::new(x, y),
+        button: slint::platform::PointerEventButton::Left,
+    };
+    // The chat is scrolled to the bottom, so the linked bubble may sit
+    // above the viewport: show it alone for this check, then put the
+    // messages back.
+    let saved_messages = ui.get_messages();
+    let linked_row = saved_messages.row_data(1).expect("the linked fake message");
+    ui.set_messages(ModelRc::new(VecModel::from(vec![linked_row])));
+    let mut linked_y = None;
+    let mut hits = (0, 0);
+    for y in (24..760).step_by(6) {
+        let y = y as f32;
+        ui.window().dispatch_event(pressed(700.0, y));
+        ui.window().dispatch_event(moved(790.0, y));
+        slint::platform::update_timers_and_animations();
+        if ui.get_armed_id() == 1 {
+            hits.0 += 1;
+        }
+        if ui.get_selecting_id() == 1 {
+            hits.1 += 1;
+            // The replay waits a frame or two for the field to exist: give
+            // it real time, draw one frame so the field gets its layout,
+            // then move on as a dragging user would.
+            std::thread::sleep(std::time::Duration::from_millis(48));
+            save(&window, 1100, 800, &dir.join("shot-linked-tmp.png"));
+            slint::platform::update_timers_and_animations();
+            ui.window().dispatch_event(moved(820.0, y));
+            slint::platform::update_timers_and_animations();
+        }
+        let found = ui.get_selecting_id() == 1 && ui.get_sel_anchor() != ui.get_sel_cursor();
+        ui.window().dispatch_event(released(790.0, y));
+        if found {
+            linked_y = Some(y);
+            break;
+        }
+        ui.set_selecting_id(-1);
+        ui.set_armed_id(-1);
+        ui.set_sel_anchor(0);
+        ui.set_sel_cursor(0);
+    }
+    assert!(
+        linked_y.is_some(),
+        "dragging in a linked bubble selects its text (armed hits {}, selecting hits {})",
+        hits.0,
+        hits.1
+    );
+    let y = linked_y.unwrap();
+    save(&window, 1100, 800, &dir.join("shot-linked-drag.png"));
+    ui.set_selecting_id(-1);
+    ui.set_armed_id(-1);
+    ui.set_sel_anchor(0);
+    ui.set_sel_cursor(0);
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerExited);
+    // A plain click on a link still opens it, and a click on the same
+    // bubble elsewhere copies its monospace span in one click. The drag
+    // row need not hold a link, so scan the whole bubble area.
+    let links_before = opened.borrow().len();
+    'clicks: for yy in ((y as i32 - 140).max(0)..(y as i32 + 140)).step_by(4) {
+        for x in (380..980).step_by(4) {
+            let x = x as f32;
+            let yy = yy as f32;
+            ui.window().dispatch_event(pressed(x, yy));
+            ui.window().dispatch_event(released(x, yy));
+            if opened.borrow().len() > links_before {
+                break 'clicks;
+            }
+        }
+    }
+    assert!(
+        opened.borrow().len() > links_before,
+        "a click on a link still opens it ({} opens, {} code copies)",
+        opened.borrow().len(),
+        copied.borrow().len()
+    );
+    assert!(
+        copied.borrow().iter().any(|&id| id == 1),
+        "a click on the bubble copies its monospace span"
+    );
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerExited);
+    ui.set_messages(saved_messages);
     // The member list the profile column's row opens.
     let members: Vec<crate::MemberItem> = [
         ("Иван Петров", "@ivan", "И"),

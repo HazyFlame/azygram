@@ -276,6 +276,9 @@ export struct MessageItem {
     // The text with clickable links (see links.rs); `linked` picks it
     rich: styled-text,
     linked: bool,
+    // Has a monospace span: a click on the bubble copies it, as in
+    // Telegram Desktop (see links.rs `copy_code`).
+    has-code: bool,
     // A reply: who wrote the answered message and a line of it
     reply: bool,
     reply-who: string,
@@ -1612,6 +1615,12 @@ component MessageView inherits VerticalLayout {
     callback select-range(int, int);
     // A left click on another bubble ends the selection mode.
     callback stop-select();
+    // A drag that starts in rich text (links stay clickable until it really
+    // moves): message id, press point and current point in window coords.
+    // Rust arms the text field and replays the press inside it.
+    callback drag-arm(int, length, length, length, length);
+    // A click (no drag) on a bubble holding monospace: copy that span.
+    callback copy-code();
     callback want-picture(int);
     callback open-picture(int);
     // A click on a file card: download, cancel or open.
@@ -1741,6 +1750,11 @@ component MessageView inherits VerticalLayout {
             TouchArea {
                 width: parent.width;
                 height: parent.height;
+                // Where the current press began, and whether it has moved
+                // far enough to be a drag (see the move branch below).
+                property <length> press-x: 0px;
+                property <length> press-y: 0px;
+                property <bool> dragging: false;
                 // The wait restarts on every move (the wheel sends moves too,
                 // so scrolling never arms a row) and is dropped when the
                 // pointer leaves.
@@ -1750,14 +1764,35 @@ component MessageView inherits VerticalLayout {
                     }
                 }
                 pointer-event(event) => {
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                        self.press-x = self.mouse-x;
+                        self.press-y = self.mouse-y;
+                        self.dragging = false;
+                    }
                     if (event.kind == PointerEventKind.move) {
                         dwell.running = false;
                         dwell.running = true;
+                        // Rich text (links) is not armed by resting: a click
+                        // there must stay a link click. Only a real drag arms
+                        // it, replayed inside the text field by Rust.
+                        if (root.m.linked && self.pressed && !self.dragging && !root.select-mode && (abs(self.mouse-x - self.press-x) > 4px || abs(self.mouse-y - self.press-y) > 4px)) {
+                            self.dragging = true;
+                            root.drag-arm(root.m.id, self.absolute-position.x + self.press-x, self.absolute-position.y + self.press-y, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
                     }
                     if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down && root.select-mode) {
                         root.pick(root.m.id);
                     } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down && !root.selecting) {
                         root.stop-select();
+                    }
+                    // A click that never dragged: copies the monospace span,
+                    // as in Telegram Desktop. A press on a link never reaches
+                    // here (the link owns it), so links still open.
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up && !self.dragging && !root.select-mode && root.m.has-code) {
+                        root.copy-code();
+                    }
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                        self.dragging = false;
                     }
                     if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
                         root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
@@ -3675,6 +3710,11 @@ export component AppWindow inherits Window {
     callback menu-react(string);
     callback react(int, string);
     callback want-emoji(string);
+    // A drag that started in rich text: arm its field and replay the press
+    // (see MessageView.drag-arm and messages.rs).
+    callback drag-arm(int, length, length, length, length);
+    // A click on a bubble with monospace: copy the span (see links.rs).
+    callback copy-code(int);
     // The widest bubble changed (window resized): reaction rows rewrap.
     callback reaction-width(length);
     // Look and hotkeys
@@ -5152,6 +5192,12 @@ export component AppWindow inherits Window {
                                         root.armed-id = -1;
                                         root.sel-anchor = 0;
                                         root.sel-cursor = 0;
+                                    }
+                                    drag-arm(id, px, py, cx, cy) => {
+                                        root.drag-arm(id, px, py, cx, cy);
+                                    }
+                                    copy-code => {
+                                        root.copy-code(m.id);
                                     }
                                     want-picture(id) => {
                                         root.want-picture(id);

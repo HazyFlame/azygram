@@ -1444,6 +1444,9 @@ msgstr "Поки немає наборів стікерів"
 msgid "No static stickers in this pack"
 msgstr "У цьому наборі немає статичних стікерів"
 
+msgid "Code copied"
+msgstr "Код скопійовано"
+
 msgid "Outgoing video call"
 msgstr "Вихідний відеодзвінок"
 

@@ -1389,6 +1389,10 @@ impl App {
             // Links: drawn through StyledText; plain Text otherwise.
             rich: rich.clone().unwrap_or_default(),
             linked: rich.is_some(),
+            // A click on the bubble copies its monospace span (links.rs).
+            has_code: parts
+                .iter()
+                .any(|p| p.entities.iter().any(|e| matches!(e.kind.as_str(), "code" | "pre"))),
             reply: quote.is_some(),
             reply_who: quote.as_ref().map(|q| q.0.clone()).unwrap_or_default().into(),
             reply_text: quote.map(|q| q.1).unwrap_or_default().into(),
