@@ -209,6 +209,30 @@ pub fn custom_emoji(document: &tl::types::Document) -> Option<ImageSource> {
     })
 }
 
+/// A static sticker document as a downloadable picture (see `stickers`).
+pub fn sticker_source(
+    id: i64,
+    access_hash: i64,
+    file_reference: &[u8],
+    dc_id: i32,
+    width: i32,
+    height: i32,
+) -> ImageSource {
+    ImageSource {
+        location: tl::types::InputDocumentFileLocation {
+            id,
+            access_hash,
+            file_reference: file_reference.to_vec(),
+            thumb_size: String::new(),
+        }
+        .into(),
+        dc_id: Some(dc_id),
+        width,
+        height,
+        ext: "webp",
+    }
+}
+
 /// Downloads `source` to `path`. The file appears under its final name only
 /// once complete, so a half-written picture is never served.
 pub async fn fetch(client: &Client, source: &ImageSource, path: &Path) -> Result<(), UiError> {

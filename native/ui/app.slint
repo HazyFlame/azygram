@@ -116,6 +116,28 @@ export struct MentionItem {
     color: color,
 }
 
+// One installed sticker pack, as a tab of the picker above the composer.
+export struct StickerPackItem {
+    title: string,
+    // Index into the picker's pack list.
+    idx: int,
+    active: bool,
+}
+
+// One static sticker in the picker grid. `id` is the document ID as text
+// (document IDs do not fit Slint's 32-bit int).
+export struct StickerItem {
+    id: string,
+    image: image,
+    // 0 waiting, 1 loading, 2 ready, 3 failed
+    state: int,
+}
+
+// Slint has no wrapping grid: cells come in rows of four.
+export struct StickerRow {
+    items: [StickerItem],
+}
+
 // One pinned message, as the pinned list shows it.
 export struct PinnedItem {
     id: int,
@@ -3565,6 +3587,19 @@ export component AppWindow inherits Window {
     callback mention-pick(int);
     callback mention-close();
 
+    // The sticker picker above the composer (see stickers.rs): pack tabs
+    // on top, the open pack's grid below, previews fetched lazily by cell.
+    in-out property <bool> sticker-open: false;
+    in property <[StickerPackItem]> sticker-packs;
+    in property <[StickerRow]> sticker-rows;
+    // "Loading…", "No sticker packs yet"… shown when the grid is empty.
+    in property <string> sticker-note;
+    callback sticker-toggle();
+    callback sticker-close();
+    callback sticker-pack(int);
+    callback sticker-want(string);
+    callback sticker-pick(string);
+
     // Contacts window
     in-out property <bool> contacts-open;
     in property <[ContactItem]> contacts-items;
@@ -4054,6 +4089,8 @@ export component AppWindow inherits Window {
             }
             if (root.menu-open) {
                 root.menu-open = false;
+            } else if (root.sticker-open) {
+                root.sticker-close();
             } else if (root.pinned-list-open) {
                 root.pinned-list-open = false;
             } else if (root.send-open) {
@@ -5396,6 +5433,32 @@ export component AppWindow inherits Window {
                             }
                         }
 
+                        // Stickers: opens the picker above the composer.
+                        VerticalLayout {
+                            alignment: end;
+                            Rectangle {
+                                width: 40px;
+                                height: 40px;
+                                border-radius: 20px;
+                                background: sticker-touch.has-hover && root.bar-mode != "edit" ? Theme.hover : transparent;
+                                opacity: root.bar-mode == "edit" ? 0.4 : 1;
+                                sticker-touch := TouchArea {
+                                    enabled: root.bar-mode != "edit";
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.sticker-toggle();
+                                    }
+                                }
+                                StrokeIcon {
+                                    x: 8px;
+                                    y: 8px;
+                                    stroke-width: 1.8px;
+                                    tint: root.sticker-open ? Theme.accent : Theme.dim;
+                                    commands: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zm-3.4-5.6c.7 1.3 2 2.1 3.4 2.1s2.7-.8 3.4-2.1M9 9.5h.01M15 9.5h.01";
+                                }
+                            }
+                        }
+
                         VerticalLayout {
                             alignment: end;
                             Rectangle {
@@ -5477,6 +5540,139 @@ export component AppWindow inherits Window {
                             }
                         }
                     }
+
+                    // The sticker picker: drawn over the chat above the input, like
+            // the "@" list. Pack tabs scroll sideways with the wheel; the
+            // grid is a ListView, so only rows on screen fetch a preview.
+            if root.sticker-open: Rectangle {
+                x: parent.side;
+                y: -self.height - 6px;
+                width: parent.width - 2 * parent.side;
+                height: 308px;
+                background: Theme.raised;
+                border-radius: 12px;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000080;
+                // The picked cell must not spill past the rounded corners.
+                clip: true;
+                VerticalLayout {
+                    // Pack tabs.
+                    Rectangle {
+                        height: 42px;
+                        sticker-flick := Flickable {
+                            width: parent.width;
+                            height: parent.height;
+                            content-width: max(sticker-tabs.preferred-width, self.width);
+                            interactive: false;
+                            TouchArea {
+                                width: parent.content-width;
+                                scroll-event(event) => {
+                                    sticker-flick.content-x = max(min(0px, sticker-flick.width - sticker-flick.content-width), min(0px, sticker-flick.content-x + event.delta-y + event.delta-x));
+                                    accept
+                                }
+                            }
+                            sticker-tabs := HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 4px;
+                                alignment: start;
+                                for pack in root.sticker-packs: Rectangle {
+                                    width: pack-row.preferred-width;
+                                    height: 30px;
+                                    border-radius: 15px;
+                                    background: pack.active ? Theme.active : pack-touch.has-hover ? Theme.hover : transparent;
+                                    pack-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.sticker-pack(pack.idx);
+                                        }
+                                    }
+                                    pack-row := HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Text {
+                                            text: pack.title;
+                                            color: pack.active ? Theme.active-text : Theme.text;
+                                            font-size: 13px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.border;
+                        }
+                    }
+
+                    if root.sticker-rows.length == 0: Rectangle {
+                        vertical-stretch: 1;
+                        Text {
+                            text: root.sticker-note;
+                            color: Theme.dim;
+                            font-size: 14px;
+                            width: parent.width;
+                            height: parent.height;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.sticker-rows.length > 0: ListView {
+                        vertical-stretch: 1;
+                        for row in root.sticker-rows: Rectangle {
+                            height: 84px;
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                for s in row.items: Rectangle {
+                                    width: 84px;
+                                    height: 84px;
+                                    border-radius: 10px;
+                                    background: cell-touch.has-hover ? Theme.hover : transparent;
+                                    init => {
+                                        root.sticker-want(s.id);
+                                    }
+                                    if s.state == 2: Image {
+                                        x: 6px;
+                                        y: 6px;
+                                        width: 72px;
+                                        height: 72px;
+                                        source: s.image;
+                                    }
+                                    if s.state == 1: Text {
+                                        text: "…";
+                                        color: Theme.dim;
+                                        font-size: 20px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    if s.state == 3: Text {
+                                        text: "!";
+                                        color: Theme.dim;
+                                        font-size: 16px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    cell-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.sticker-pick(s.id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
                 }
             }
 

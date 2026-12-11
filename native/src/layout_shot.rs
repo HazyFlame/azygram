@@ -211,6 +211,45 @@ fn layout_shot() {
     ui.show().unwrap();
     save(&window, 1100, 800, &dir.join("shot-mention.png"));
     ui.set_mention_open(false);
+    // The sticker picker over the composer (see stickers.rs): pack tabs,
+    // and a grid with a ready, a loading, a waiting and a failed cell.
+    let solid = |r: u8, g: u8, b: u8| {
+        let px: Vec<u8> = (0..72 * 72).flat_map(|_| [r, g, b, 255]).collect();
+        slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&px, 72, 72))
+    };
+    let cell = |id: i64, image: slint::Image, state: i32| crate::StickerItem {
+        id: id.to_string().into(),
+        image,
+        state,
+    };
+    ui.set_sticker_packs(ModelRc::new(VecModel::from(vec![
+        crate::StickerPackItem { title: "Мои стикеры".into(), idx: 0, active: true },
+        crate::StickerPackItem { title: "Второй длинный набор".into(), idx: 1, active: false },
+        crate::StickerPackItem { title: "Третий".into(), idx: 2, active: false },
+    ])));
+    ui.set_sticker_rows(ModelRc::new(VecModel::from(vec![
+        crate::StickerRow {
+            items: ModelRc::new(VecModel::from(vec![
+                cell(1, solid(230, 120, 80), 2),
+                cell(2, solid(80, 160, 230), 2),
+                cell(3, slint::Image::default(), 1),
+                cell(4, slint::Image::default(), 0),
+            ])),
+        },
+        crate::StickerRow {
+            items: ModelRc::new(VecModel::from(vec![
+                cell(5, solid(120, 200, 110), 2),
+                cell(6, slint::Image::default(), 3),
+                cell(7, slint::Image::default(), 0),
+                cell(8, solid(240, 200, 90), 2),
+            ])),
+        },
+    ])));
+    ui.set_sticker_open(true);
+    window.set_size(slint::PhysicalSize::new(1100, 800));
+    ui.show().unwrap();
+    save(&window, 1100, 800, &dir.join("shot-stickers.png"));
+    ui.set_sticker_open(false);
     // One bubble turned into selectable text ("Select Text" in its menu).
     ui.set_selecting_id(3);
     ui.show().unwrap();

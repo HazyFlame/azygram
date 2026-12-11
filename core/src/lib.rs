@@ -16,6 +16,7 @@ pub mod proxy;
 mod proxy_http;
 mod proxy_ws;
 pub mod service;
+pub mod stickers;
 pub mod store;
 pub mod tg;
 pub mod timing;

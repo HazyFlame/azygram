@@ -1435,6 +1435,15 @@ msgstr "Групу перетворено на супергрупу"
 msgid "History cleared"
 msgstr "Історію очищено"
 
+msgid "Loading stickers…"
+msgstr "Завантаження стікерів…"
+
+msgid "No sticker packs yet"
+msgstr "Поки немає наборів стікерів"
+
+msgid "No static stickers in this pack"
+msgstr "У цьому наборі немає статичних стікерів"
+
 msgid "Outgoing video call"
 msgstr "Вихідний відеодзвінок"
 

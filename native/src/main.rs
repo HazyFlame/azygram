@@ -38,6 +38,7 @@ mod search;
 mod select;
 mod sending;
 mod settings;
+mod stickers;
 mod signin;
 mod single;
 mod tray;
@@ -143,6 +144,8 @@ struct App {
     viewer: Option<pictures::Viewer>,
     /// Pictures of custom emoji reactions.
     emoji: reactions::Emoji,
+    /// The sticker picker above the composer (packs, previews, sending).
+    stickers: stickers::Picker,
     /// Which reactions the open chat allows.
     allowed: reactions::Allowed,
     /// Width of the widest bubble, for wrapping reaction chips.
@@ -292,6 +295,7 @@ fn main() {
             thumbs: pictures::Thumbs::default(),
             viewer: None,
             emoji: reactions::Emoji::default(),
+            stickers: stickers::Picker::default(),
             allowed: reactions::Allowed::default(),
             reaction_width: 300.0,
             selected: Vec::new(),
@@ -341,6 +345,7 @@ fn main() {
     sending::wire(&ui);
     context_menu::wire(&ui);
     pictures::wire(&ui);
+    stickers::wire(&ui);
     files::wire(&ui);
     links::wire(&ui);
     buttons::wire(&ui);
@@ -651,6 +656,7 @@ fn wire_main(ui: &AppWindow) {
             app.set_messages(Vec::new());
             if let Some(ui) = app.ui.upgrade() {
                 app.search.reset(&ui);
+                app.stickers.close_chat(&ui);
                 ui.set_chat_open(false);
                 ui.set_info_open(false);
                 ui.set_bar_mode(SharedString::new());
@@ -893,6 +899,7 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
             // The previous chat's pins and members go with it.
             pinned::clear(&ui);
             members::clear(&ui);
+            app.stickers.close_chat(&ui);
             let (title, saved) = app
                 .dialog(peer)
                 .map(|d| (format::dialog_title(d), d.kind == "saved"))
