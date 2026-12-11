@@ -2100,3 +2100,34 @@ msgstr "Увійти за номером телефону"
 
 msgid "On your phone, open Telegram → Settings → Devices → Link Desktop Device, and point the camera at this code."
 msgstr "На телефоні відкрийте Telegram → Налаштування → Пристрої → Під’єднати пристрій і наведіть камеру на цей код."
+
+
+msgid "Members"
+msgstr "Учасники"
+
+msgid "Subscribers"
+msgstr "Підписники"
+
+msgid "No members"
+msgstr "Учасників немає"
+
+msgid "Owner"
+msgstr "Власник"
+
+msgid "Admin"
+msgstr "Адмін"
+
+msgid "Add member"
+msgstr "Додати учасника"
+
+msgid "Member added"
+msgstr "Учасника додано"
+
+msgid "Remove member"
+msgstr "Видалити учасника"
+
+msgid "Remove {} from this chat?"
+msgstr "Видалити {} із цього чату?"
+
+msgid "Remove"
+msgstr "Видалити"

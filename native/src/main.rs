@@ -22,6 +22,7 @@ mod format;
 mod i18n;
 mod links;
 mod menus;
+mod members;
 mod mentions;
 mod messages;
 mod pictures;
@@ -396,6 +397,7 @@ fn main() {
     reactions::wire(&ui);
     mentions::wire(&ui);
     pinned::wire(&ui);
+    members::wire(&ui);
     select::wire(&ui);
     proxy::wire(&ui);
     folders::wire(&ui);
@@ -886,8 +888,9 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
             app.search.reset(&ui);
             ui.set_bar_mode(SharedString::new());
             ui.set_selecting_id(-1);
-            // The previous chat's pins go with it.
+            // The previous chat's pins and members go with it.
             pinned::clear(&ui);
+            members::clear(&ui);
             let (title, saved) = app
                 .dialog(peer)
                 .map(|d| (format::dialog_title(d), d.kind == "saved"))

@@ -332,12 +332,15 @@ pub async fn contacts(tg: &Telegram) -> Result<Vec<Contact>, UiError> {
     Ok(list)
 }
 
-/// A person the composer can offer after "@": a name and a public username.
+/// A person in a group or channel: a name, a public username and the role
+/// Telegram gives them there.
 pub struct Member {
     /// Also the ID of the private chat with them, for the avatar colour.
     pub id: i64,
     pub title: String,
     pub username: String,
+    /// "owner", "admin", or empty for everybody else.
+    pub role: String,
 }
 
 /// Members of a group or channel who have a public @username, for the "@"
@@ -345,33 +348,109 @@ pub struct Member {
 /// a page at a time, so the caller says how many it wants; a private chat
 /// gives nothing.
 pub async fn members(tg: &Telegram, peer_id: i64, limit: usize) -> Result<Vec<Member>, UiError> {
+    Ok(collect(tg, peer_id, limit, true).await?.0)
+}
+
+/// Everybody in a group or channel, and what the signed-in account is there.
+pub struct Roster {
+    pub members: Vec<Member>,
+    /// "owner", "admin" or empty: whether the window may add and remove.
+    pub me: String,
+}
+
+/// Everybody in a group or channel, for the member list of the profile
+/// column. Same walk as `members`, but people without a username count too:
+/// the list only shows them, it does not have to type their name.
+pub async fn participants(tg: &Telegram, peer_id: i64, limit: usize) -> Result<Roster, UiError> {
+    let (members, me) = collect(tg, peer_id, limit, false).await?;
+    Ok(Roster { members, me })
+}
+
+/// Adds a person to a group or channel. Telegram refuses when the signed-in
+/// account may not invite anybody, and that error reaches the window as is.
+pub async fn invite(tg: &Telegram, peer_id: i64, user_id: i64) -> Result<(), UiError> {
+    use grammers_session::types::PeerKind;
+
+    let handles = tg.handles().await?;
+    let peer = resolve_peer(&handles, peer_id).await?;
+    let user = resolve_peer(&handles, user_id).await?;
+    if peer.id.kind() == PeerKind::Channel {
+        handles
+            .client
+            .invoke(&tl::functions::channels::InviteToChannel {
+                channel: (&peer).into(),
+                users: vec![(&user).into()],
+            })
+            .await?;
+    } else {
+        handles
+            .client
+            .invoke(&tl::functions::messages::AddChatUser {
+                chat_id: (&peer).into(),
+                user_id: (&user).into(),
+                fwd_limit: 0,
+            })
+            .await?;
+    }
+    Ok(())
+}
+
+/// Removes a person from a group or channel. They are not banned: Telegram
+/// lets them join again through the invite link.
+pub async fn remove_member(tg: &Telegram, peer_id: i64, user_id: i64) -> Result<(), UiError> {
+    let handles = tg.handles().await?;
+    let peer = resolve_peer(&handles, peer_id).await?;
+    let user = resolve_peer(&handles, user_id).await?;
+    handles.client.kick_participant(peer, user).await?;
+    Ok(())
+}
+
+async fn collect(
+    tg: &Telegram,
+    peer_id: i64,
+    limit: usize,
+    named_only: bool,
+) -> Result<(Vec<Member>, String), UiError> {
     use grammers_client::peer::Role;
 
     let handles = tg.handles().await?;
     let peer = resolve_peer(&handles, peer_id).await?;
     let mut participants = handles.client.iter_participants(peer);
     let mut out = Vec::new();
+    // What the signed-in account is here, learnt on the way: the walk meets it.
+    let mut me = String::new();
     while out.len() < limit {
         let Some(participant) = participants.next().await.map_err(UiError::internal)? else {
             break;
         };
         // Telegram keeps the people who left or were banned in the list.
-        if matches!(participant.role, Role::Banned(_) | Role::Left(_)) {
-            continue;
-        }
+        let role = match participant.role {
+            Role::Creator(_) => "owner",
+            Role::Admin(_) => "admin",
+            Role::Banned(_) | Role::Left(_) => continue,
+            _ => "",
+        };
         let user = &participant.user;
-        if user.is_self() || user.deleted() {
+        if user.is_self() {
+            me = role.to_owned();
             continue;
         }
+        if user.deleted() {
+            continue;
+        }
+        let username = user.username().unwrap_or_default();
         // Without a username there is nothing to put in the text.
-        let Some(username) = user.username() else { continue };
+        if named_only && username.is_empty() {
+            continue;
+        }
         out.push(Member {
             id: chats::dialog_id(user.id()),
             title: user.full_name(),
             username: username.to_owned(),
+            role: role.to_owned(),
         });
     }
-    Ok(out)
+    Ok((out, me))
 }
 
 /// Largest file sent from the window in one go. The bytes pass through

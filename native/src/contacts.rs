@@ -11,7 +11,7 @@ use azygram_core::tr;
 use azygram_core::store::chats::{DialogRow, Presence};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::{AppWindow, ContactItem, format, open_chat, run, tg, ui, with_app};
+use crate::{AppWindow, ContactItem, format, menus, open_chat, run, tg, ui, with_app};
 
 /// The window draws avatars at this size, in logical pixels.
 const AVATAR_PX: f32 = 42.0;
@@ -34,6 +34,9 @@ struct State {
     pending: HashSet<i64>,
     loaded: bool,
     error: String,
+    /// Set while the window picks somebody to add to the open chat: a click
+    /// invites them instead of opening their chat.
+    invite: Option<i64>,
 }
 
 thread_local! {
@@ -87,6 +90,8 @@ fn refresh() {
 
 fn open() {
     let Some(ui) = ui() else { return };
+    let inviting = STATE.with(|state| state.borrow().invite.is_some());
+    ui.set_contacts_title(if inviting { tr!("Add member") } else { tr!("Contacts") }.into());
     STATE.with(|state| {
         let mut state = state.borrow_mut();
         state.needle.clear();
@@ -115,6 +120,14 @@ fn open() {
     });
 }
 
+/// Opens the window as the picker of "add member": a click invites the person
+/// to the open chat, and the window stays for the next one.
+pub fn open_for_invite() {
+    let Some(peer) = with_app(|app| app.chat).flatten() else { return };
+    STATE.with(|state| state.borrow_mut().invite = Some(peer));
+    open();
+}
+
 /// Opens the private chat with a contact, even one with no messages yet: it
 /// gets a placeholder row at the top of the list until Telegram knows it.
 fn pick(index: usize) {
@@ -125,9 +138,32 @@ fn pick(index: usize) {
     }) else {
         return;
     };
+    if let Some(peer) = STATE.with(|state| state.borrow_mut().invite.take()) {
+        if let Some(ui) = ui() {
+            ui.set_contacts_open(false);
+        }
+        run(
+            async move { actions::invite(tg(), peer, id).await },
+            move |done| match done {
+                Ok(()) => {
+                    menus::toast(&tr!("Member added"));
+                    crate::members::reload();
+                }
+                Err(err) => menus::toast(&format::error(&err)),
+            },
+        );
+        return;
+    }
     if let Some(ui) = ui() {
         ui.set_contacts_open(false);
     }
+    open_private(id, title, photo_id, presence);
+}
+
+/// Opens the private chat with somebody the window did not know about (a
+/// contact, a member of a group): a placeholder row goes to the top of the
+/// list until Telegram sends the real one.
+pub fn open_private(id: i64, title: String, photo_id: Option<String>, presence: Option<Presence>) {
     with_app(|app| {
         app.show_archive = false;
         if app.dialog(id).is_none() {
@@ -224,13 +260,17 @@ pub fn clear() {
         state.photos.clear();
         state.pending.clear();
         state.loaded = false;
+        state.invite = None;
     });
     refresh();
 }
 
 pub fn wire(window: &AppWindow) {
     STATE.with(|state| window.set_contacts_items(ModelRc::from(state.borrow().model.clone())));
-    window.on_open_contacts(open);
+    window.on_open_contacts(|| {
+        STATE.with(|state| state.borrow_mut().invite = None);
+        open();
+    });
     window.on_contacts_filter(|text| {
         STATE.with(|state| state.borrow_mut().needle = text.trim().to_lowercase());
         refresh();

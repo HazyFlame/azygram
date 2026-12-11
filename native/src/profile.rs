@@ -42,6 +42,10 @@ fn load() {
         ui.set_info_saved(saved);
         ui.set_info_can_mute(!saved);
         ui.set_info_subtitle(dialog.map(|d| basic_subtitle(d)).unwrap_or_default().into());
+        // The member row waits for the count the full profile brings.
+        ui.set_info_members(0);
+        let channel = dialog.is_some_and(|d| d.kind == "channel");
+        ui.set_members_title(if channel { tr!("Subscribers") } else { tr!("Members") }.into());
         ui.set_info_error(SharedString::new());
         ui.set_info_loading(true);
         ui.set_info_lines(ModelRc::new(VecModel::from(Vec::<ProfileLine>::new())));
@@ -75,6 +79,10 @@ fn load() {
                         .map(|d| (d.bot, format::presence_text(d.presence.as_ref())))
                         .unwrap_or_default();
                     ui.set_info_subtitle(subtitle(&info, bot, seen).into());
+                    ui.set_info_members(info.members.unwrap_or(0));
+                    ui.set_members_title(
+                        if info.kind == "channel" { tr!("Subscribers") } else { tr!("Members") }.into(),
+                    );
                     ui.set_info_lines(ModelRc::new(VecModel::from(lines(&info))));
                     ui.set_info_can_mute(info.kind != "saved");
                     // Own profile or a photo the list did not know yet.
