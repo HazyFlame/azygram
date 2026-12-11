@@ -655,6 +655,7 @@ fn wire_main(ui: &AppWindow) {
                 ui.set_info_open(false);
                 ui.set_bar_mode(SharedString::new());
                 ui.set_selecting_id(-1);
+                ui.set_armed_id(-1);
             }
             app.refresh_dialogs();
         });
@@ -888,6 +889,7 @@ fn open_chat_at(peer: i64, target: Option<i32>) {    pictures::close_viewer();
             app.search.reset(&ui);
             ui.set_bar_mode(SharedString::new());
             ui.set_selecting_id(-1);
+            ui.set_armed_id(-1);
             // The previous chat's pins and members go with it.
             pinned::clear(&ui);
             members::clear(&ui);

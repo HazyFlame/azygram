@@ -216,6 +216,42 @@ fn layout_shot() {
     ui.show().unwrap();
     save(&window, 1100, 800, &dir.join("shot-select.png"));
     ui.set_selecting_id(-1);
+    // A pointer that rests on a bubble arms its text, so a drag selects it
+    // without going through "Select Text" (see MessageView.armed). The wait
+    // runs on the window clock, so the timers need pumping before the check.
+    let at = slint::LogicalPosition::new(700.0, 660.0);
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position: at });
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    slint::platform::update_timers_and_animations();
+    assert_eq!(ui.get_armed_id(), 3, "resting on a bubble readies its text");
+    assert_eq!(ui.get_selecting_id(), -1, "resting alone selects nothing");
+    save(&window, 1100, 800, &dir.join("shot-armed.png"));
+    // A drag inside the armed text keeps that row a field with a picked range,
+    // so the message menu copies just it.
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerPressed {
+        position: at,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    let end = slint::LogicalPosition::new(790.0, 660.0);
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position: end });
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerReleased {
+        position: end,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    assert_eq!(ui.get_selecting_id(), 3, "a drag keeps that row selectable");
+    assert_ne!(ui.get_sel_anchor(), ui.get_sel_cursor(), "the drag picks a range");
+    // Moving away keeps the row and its range, for the menu.
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(700.0, 10.0),
+    });
+    assert_eq!(ui.get_selecting_id(), 3, "moving away keeps the selected row");
+    assert_ne!(ui.get_sel_anchor(), ui.get_sel_cursor(), "moving away keeps the range");
+    // Leave the window as it was for the shots that follow.
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerExited);
+    ui.set_selecting_id(-1);
+    ui.set_armed_id(-1);
+    ui.set_sel_anchor(0);
+    ui.set_sel_cursor(0);
     // The member list the profile column's row opens.
     let members: Vec<crate::MemberItem> = [
         ("Иван Петров", "@ivan", "И"),

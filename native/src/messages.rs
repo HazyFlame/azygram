@@ -56,6 +56,8 @@ pub(crate) fn message_action(id: i32, name: SharedString) {
         "select" => {
             if let Some(ui) = ui() {
                 ui.set_selecting_id(row.id);
+                // The hover-armed row would otherwise stay a second field.
+                ui.set_armed_id(-1);
                 ui.set_sel_anchor(0);
                 ui.set_sel_cursor(0);
             }

@@ -1570,13 +1570,23 @@ component MessageView inherits VerticalLayout {
     in property <length> max-bubble;
     callback context(length, length);
     callback wheel(length);
-    // Text is drawn with the light Text element; only a message picked with
-    // "Выделить текст" in its menu becomes a selectable TextInput. A
-    // TextInput per bubble made rows several times costlier to create while
-    // scrolling (stalls up to 165 ms, against ~20 ms with Text).
+    // Text is drawn with the light Text element; a message becomes a
+    // selectable TextInput either when "Select Text" is picked in its menu
+    // (`selecting`) or when the pointer rests on it (`armed`), so a drag
+    // selects the text without going through the menu. A TextInput per bubble
+    // made rows several times costlier to create while scrolling (stalls up to
+    // 165 ms, against ~20 ms with Text), hence arming one row at a time.
     in property <bool> selecting;
+    // The pointer rested on this bubble: its text is ready for a drag.
+    in property <bool> armed;
+    // Asks the window to arm this bubble (only one stays armed at a time).
+    callback arm();
+    // The text is a TextInput right now. Not while picking messages: a press
+    // there has to pick the bubble, not place a caret.
+    property <bool> live: root.selecting || (root.armed && !root.select-mode);
     // The range picked inside the selectable text, in bytes of `m.text`:
-    // the window's "Copy" takes just it.
+    // the window's "Copy" takes just it, and a real drag keeps the row
+    // selectable after the pointer leaves.
     callback select-range(int, int);
     // A left click on another bubble ends the selection mode.
     callback stop-select();
@@ -1687,11 +1697,41 @@ component MessageView inherits VerticalLayout {
             }
 
             height: content.preferred-height;
+            // Resting the pointer on a bubble readies its text for a drag
+            // selection (see `armed`). A TextInput row costs several times
+            // more to create than a Text one, so it only happens when the
+            // pointer really stops: a sweep of the mouse, or the wheel (which
+            // sends a move), restarts the wait every time.
+            dwell := Timer {
+                interval: 120ms;
+                running: false;
+                triggered => {
+                    self.running = false;
+                    // Links need their StyledText to stay clickable, and there
+                    // is nothing to select without text. Picking messages owns
+                    // the press.
+                    if (!root.select-mode && !root.m.linked && root.m.text != "") {
+                        root.arm();
+                    }
+                }
+            }
             // Below the text: a right click on it is ignored by the text input and lands here.
             TouchArea {
                 width: parent.width;
                 height: parent.height;
+                // The wait restarts on every move (the wheel sends moves too,
+                // so scrolling never arms a row) and is dropped when the
+                // pointer leaves.
+                changed has-hover => {
+                    if (!self.has-hover) {
+                        dwell.running = false;
+                    }
+                }
                 pointer-event(event) => {
+                    if (event.kind == PointerEventKind.move) {
+                        dwell.running = false;
+                        dwell.running = true;
+                    }
                     if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down && root.select-mode) {
                         root.pick(root.m.id);
                     } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down && !root.selecting) {
@@ -1853,7 +1893,7 @@ component MessageView inherits VerticalLayout {
 
                 if bubble.inline: HorizontalLayout {
                     spacing: 10px;
-                    if root.selecting: TextInput {
+                    if root.live: TextInput {
                         text: root.m.text;
                         read-only: true;
                         single-line: true;
@@ -1862,7 +1902,17 @@ component MessageView inherits VerticalLayout {
                         selection-background-color: #4a7bb7;
                         selection-foreground-color: white;
                         init => {
-                            self.focus();
+                            if (root.selecting) {
+                                self.focus();
+                            }
+                        }
+                        // "Select Text" picked while the pointer already rests
+                        // here: the field exists, so `init` will not run again.
+                        property <bool> picked: root.selecting;
+                        changed picked => {
+                            if (self.picked) {
+                                self.focus();
+                            }
                         }
                         // The window copies the range, so it has to know it.
                         changed cursor-position-byte-offset => {
@@ -1881,12 +1931,12 @@ component MessageView inherits VerticalLayout {
                             reject
                         }
                     }
-                    if !root.selecting && !root.m.linked: Text {
+                    if !root.live && !root.m.linked: Text {
                         text: root.m.text;
                         color: root.m.outgoing ? Theme.text-out : Theme.text;
                         font-size: 15.5px * Theme.scale;
                     }
-                    if !root.selecting && root.m.linked: StyledText {
+                    if !root.live && root.m.linked: StyledText {
                         text: root.m.rich;
                         default-color: root.m.outgoing ? Theme.text-out : Theme.text;
                         default-font-size: 15.5px * Theme.scale;
@@ -1906,7 +1956,7 @@ component MessageView inherits VerticalLayout {
                         }
                     }
                 }
-                if !bubble.inline && root.m.text != "" && root.selecting: TextInput {
+                if !bubble.inline && root.m.text != "" && root.live: TextInput {
                     text: root.m.text;
                     read-only: true;
                     single-line: false;
@@ -1916,7 +1966,17 @@ component MessageView inherits VerticalLayout {
                     selection-background-color: #4a7bb7;
                     selection-foreground-color: white;
                     init => {
-                        self.focus();
+                        if (root.selecting) {
+                            self.focus();
+                        }
+                    }
+                    // "Select Text" picked while the pointer already rests here:
+                    // the field exists, so `init` will not run again.
+                    property <bool> picked: root.selecting;
+                    changed picked => {
+                        if (self.picked) {
+                            self.focus();
+                        }
                     }
                     // The window copies the range, so it has to know it.
                     changed cursor-position-byte-offset => {
@@ -1935,13 +1995,13 @@ component MessageView inherits VerticalLayout {
                         reject
                     }
                 }
-                if !bubble.inline && root.m.text != "" && !root.selecting && !root.m.linked: Text {
+                if !bubble.inline && root.m.text != "" && !root.live && !root.m.linked: Text {
                     text: root.m.text;
                     wrap: word-wrap;
                     color: root.m.outgoing ? Theme.text-out : Theme.text;
                     font-size: 15.5px * Theme.scale;
                 }
-                if !bubble.inline && root.m.text != "" && !root.selecting && root.m.linked: StyledText {
+                if !bubble.inline && root.m.text != "" && !root.live && root.m.linked: StyledText {
                     text: root.m.rich;
                     default-color: root.m.outgoing ? Theme.text-out : Theme.text;
                     default-font-size: 15.5px * Theme.scale;
@@ -3475,6 +3535,9 @@ export component AppWindow inherits Window {
     callback join-chat();
     // The one message whose text is selectable right now (see MessageView).
     in-out property <int> selecting-id: -1;
+    // The one the pointer rests on: its text is a TextInput, ready to be
+    // dragged (see MessageView.armed).
+    in-out property <int> armed-id: -1;
     // The range picked inside it, in bytes of that message's text.
     in-out property <int> sel-anchor: 0;
     in-out property <int> sel-cursor: 0;
@@ -5027,12 +5090,29 @@ export component AppWindow inherits Window {
                                         root.smooth-scroll(dy);
                                     }
                                     selecting: root.selecting-id == m.id;
+                                    armed: root.armed-id == m.id;
+                                    arm => {
+                                        root.armed-id = m.id;
+                                    }
                                     select-range(anchor, cursor) => {
                                         root.sel-anchor = anchor;
                                         root.sel-cursor = cursor;
+                                        if (anchor != cursor) {
+                                            // A real drag: the row stays a text
+                                            // field, and the menu copies the
+                                            // range that is on screen.
+                                            root.selecting-id = m.id;
+                                        } else if (root.selecting-id != m.id) {
+                                            // A caret placed in another message
+                                            // drops the range picked before.
+                                            root.selecting-id = -1;
+                                            root.sel-anchor = 0;
+                                            root.sel-cursor = 0;
+                                        }
                                     }
                                     stop-select => {
                                         root.selecting-id = -1;
+                                        root.armed-id = -1;
                                         root.sel-anchor = 0;
                                         root.sel-cursor = 0;
                                     }
