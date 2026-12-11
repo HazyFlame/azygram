@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, Rgb565Pixel};
 use slint::platform::{Platform, PlatformError, WindowAdapter};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model as _, ModelRc, VecModel};
 
 use crate::{AppWindow, DialogItem, ProfileLine};
 
@@ -234,13 +234,17 @@ fn layout_shot() {
         color: crate::format::avatar_color(i as i64),
     })
     .collect();
-    ui.set_members_items(ModelRc::new(VecModel::from(members)));
+    // The window's own path: the model is set once and then mutated in place.
+    let live: std::rc::Rc<VecModel<crate::MemberItem>> = std::rc::Rc::new(VecModel::from(Vec::new()));
+    ui.set_members_items(ModelRc::from(live.clone()));
     ui.set_members_title("Участники".into());
     ui.set_info_members(1077);
     ui.set_members_can_add(true);
     ui.set_members_can_remove(true);
     ui.set_info_open(true);
     ui.set_members_open(true);
+    save(&window, 1100, 800, &dir.join("shot-members-empty.png"));
+    live.set_vec(members);
     save(&window, 1100, 800, &dir.join("shot-members.png"));
     ui.set_members_open(false);
     // The row in the profile column must really open the list on a click.
@@ -258,6 +262,23 @@ fn layout_shot() {
     });
     assert!(ui.get_members_open(), "a click on the Members row opens the list");
     ui.set_members_open(false);
+    // A chat switch forgets the roster; the list must stay on the window's own
+    // model, or the next load writes into a model nobody shows ("No members").
+    ui.set_members_items(ModelRc::from(live.clone()));
+    let before = ui.get_members_items().row_count();
+    crate::members::clear(&ui);
+    live.push(crate::MemberItem {
+        id: 99,
+        title: "Новый".into(),
+        note: "@new".into(),
+        initial: "Н".into(),
+        color: crate::format::avatar_color(99),
+    });
+    assert_eq!(
+        ui.get_members_items().row_count(),
+        before + 1,
+        "clearing the roster must keep the list on the shared model",
+    );
     ui.set_info_open(false);
     for (width, height) in [(1690u32, 900u32), (1352, 800), (1170, 800), (1100, 800), (900, 700)] {
         window.set_size(slint::PhysicalSize::new(width, height));

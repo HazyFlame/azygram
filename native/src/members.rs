@@ -223,7 +223,9 @@ fn add() {
 /// Forgets the previous chat's members (called when another chat opens).
 pub fn clear(ui: &AppWindow) {
     ui.set_members_open(false);
-    ui.set_members_items(ModelRc::default());
+    ui.set_members_note("".into());
+    ui.set_members_can_add(false);
+    ui.set_members_can_remove(false);
     STATE.with(|state| {
         let mut state = state.borrow_mut();
         state.all.clear();
@@ -233,6 +235,9 @@ pub fn clear(ui: &AppWindow) {
         state.kind.clear();
         state.loaded = false;
         state.error.clear();
+        // Empty the shared model; assigning a fresh one to the property would
+        // unhook it from the list, which then never sees a later `set_vec`.
+        state.model.set_vec(Vec::new());
     });
 }
 
