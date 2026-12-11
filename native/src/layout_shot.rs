@@ -43,6 +43,10 @@ fn layout_shot() {
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
     let ui = AppWindow::new().unwrap();
+    // `AZYGRAM_SHOT_LIGHT=1` renders the same shots in the light look.
+    if std::env::var("AZYGRAM_SHOT_LIGHT").is_ok() {
+        ui.global::<crate::Theme>().set_light(true);
+    }
     ui.set_stage("ready".into());
     let dialogs: Vec<DialogItem> = (0..14)
         .map(|i| DialogItem {
