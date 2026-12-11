@@ -243,6 +243,21 @@ fn layout_shot() {
     ui.set_members_open(true);
     save(&window, 1100, 800, &dir.join("shot-members.png"));
     ui.set_members_open(false);
+    // The row in the profile column must really open the list on a click.
+    ui.set_members_items(ModelRc::default());
+    save(&window, 1100, 800, &dir.join("shot-members-row.png"));
+    let at = slint::LogicalPosition::new(900.0, 288.0);
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position: at });
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerPressed {
+        position: at,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerReleased {
+        position: at,
+        button: slint::platform::PointerEventButton::Left,
+    });
+    assert!(ui.get_members_open(), "a click on the Members row opens the list");
+    ui.set_members_open(false);
     ui.set_info_open(false);
     for (width, height) in [(1690u32, 900u32), (1352, 800), (1170, 800), (1100, 800), (900, 700)] {
         window.set_size(slint::PhysicalSize::new(width, height));

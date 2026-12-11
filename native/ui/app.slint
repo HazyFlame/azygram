@@ -5529,34 +5529,19 @@ export component AppWindow inherits Window {
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
-                        }
 
-                        if root.info-can-mute: Rectangle {
-                            height: 48px;
-                            background: info-mute.has-hover ? Theme.hover : transparent;
-                            info-mute := TouchArea {
+                            // In a group that subtitle is the member count, and
+                            // clicking it opens the list, like the row below.
+                            if root.info-members > 0: TouchArea {
+                                x: 20px;
+                                y: 182px;
+                                width: parent.width - 40px;
+                                height: 20px;
                                 mouse-cursor: pointer;
                                 clicked => {
-                                    root.toggle-mute();
+                                    root.members-open = true;
+                                    root.open-members();
                                 }
-                            }
-                            StrokeIcon {
-                                x: 20px;
-                                y: 12px;
-                                size: 24px;
-                                stroke-width: 2px;
-                                tint: Theme.dim;
-                                commands: root.chat-muted ? "M18 8a6 6 0 0 0-9.3-5M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14M10.3 21a2 2 0 0 0 3.4 0M3 3l18 18" : "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0";
-                            }
-
-                            Text {
-                                x: 64px;
-                                width: parent.width - 84px;
-                                height: parent.height;
-                                text: @tr("Notifications: {}", root.chat-muted ? @tr("Off") : @tr("On"));
-                                color: Theme.text;
-                                font-size: 15px;
-                                vertical-alignment: center;
                             }
                         }
 
@@ -5567,6 +5552,9 @@ export component AppWindow inherits Window {
                             members-row := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => {
+                                    // The panel opens at once and shows
+                                    // "Loading…"; Rust fills it after.
+                                    root.members-open = true;
                                     root.open-members();
                                 }
                             }
@@ -5606,6 +5594,35 @@ export component AppWindow inherits Window {
                                 stroke-width: 2px;
                                 tint: Theme.dim;
                                 commands: "M9 6l6 6-6 6";
+                            }
+                        }
+
+                        if root.info-can-mute: Rectangle {
+                            height: 48px;
+                            background: info-mute.has-hover ? Theme.hover : transparent;
+                            info-mute := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.toggle-mute();
+                                }
+                            }
+                            StrokeIcon {
+                                x: 20px;
+                                y: 12px;
+                                size: 24px;
+                                stroke-width: 2px;
+                                tint: Theme.dim;
+                                commands: root.chat-muted ? "M18 8a6 6 0 0 0-9.3-5M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14M10.3 21a2 2 0 0 0 3.4 0M3 3l18 18" : "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0";
+                            }
+
+                            Text {
+                                x: 64px;
+                                width: parent.width - 84px;
+                                height: parent.height;
+                                text: @tr("Notifications: {}", root.chat-muted ? @tr("Off") : @tr("On"));
+                                color: Theme.text;
+                                font-size: 15px;
+                                vertical-alignment: center;
                             }
                         }
 
